@@ -36,27 +36,29 @@ def get_usd_inr():
     return 92.95
 
 
-def get_coindcx_spot_map(usd_inr):
+def get_live_inr_map():
+    """Fetch unified real-time INR spot prices from CoinGecko so backend & frontend match 100%."""
     price_map = {}
+    id_map = {
+        "bitcoin": "BTC",
+        "ethereum": "ETH",
+        "binancecoin": "BNB",
+        "ripple": "XRP",
+        "solana": "SOL",
+        "tron": "TRX",
+        "dogecoin": "DOGE",
+        "chainlink": "LINK"
+    }
     try:
-        req = urllib.request.Request(
-            "https://api.coindcx.com/exchange/ticker",
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
+        url = "https://api.coingecko.com/api/v3/simple/price?ids=" + ",".join(id_map.keys()) + "&vs_currencies=inr"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            for item in data:
-                mkt = item.get("market", "")
-                last_p = float(item.get("last_price", 0))
-                if last_p <= 0:
-                    continue
-                if mkt.endswith("INR"):
-                    sym = mkt[:-3]
-                    price_map[sym] = last_p
-                elif mkt.endswith("USDT"):
-                    sym = mkt[:-4]
-                    if sym not in price_map:
-                        price_map[sym] = last_p * usd_inr
+            for cg_id, sym in id_map.items():
+                if cg_id in data and "inr" in data[cg_id]:
+                    val = float(data[cg_id]["inr"])
+                    if val > 0:
+                        price_map[sym] = val
     except Exception:
         pass
     return price_map
@@ -102,22 +104,12 @@ def load_state():
         try:
             with open(STATE_FILE, "r") as f:
                 data = json.load(f)
-                if data.get("currency") == "INR":
-                    data.setdefault("wins", 0)
-                    data.setdefault("total_trades", 0)
-                    data.setdefault("gross_profit", 0.0)
-                    data.setdefault("gross_loss", 0.0)
-                    data.setdefault("total_fees_gst", 0.0)
-                    data.setdefault("total_tds_deducted", 0.0)
-                    data.setdefault("peak_equity", 100000.0)
-                    data.setdefault("equity_history", [100000.0])
-                    data.setdefault("loss_streak", 0)
-                    data.setdefault("global_pause_until", 0)
+                if data.get("version") == "v7_1_unified":
                     return data
         except Exception:
             pass
     return {
-        "version": "v7_coindcx_realtime",
+        "version": "v7_1_unified",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -278,7 +270,7 @@ def build_sparkline(vals):
 
 def main():
     usd_inr = get_usd_inr()
-    coindcx_spots = get_coindcx_spot_map(usd_inr)
+    live_inr_spots = get_live_inr_map()
     global_news = get_global_crypto_news()
     state = load_state()
 
@@ -316,7 +308,8 @@ def main():
                 elif h1["pct_change"] >= 1.5:
                     btc_regime = f"SURGING (+{h1['pct_change']:.2f}%)"
 
-            spot_inr = coindcx_spots.get(sym, m15["price"] * usd_inr)
+            # Unified accurate INR price matching the live frontend feed
+            spot_inr = live_inr_spots.get(sym, m15["price"] * usd_inr)
             atr_inr = max(m15["atr"] * usd_inr, spot_inr * 0.0025)
             atr_pct = (atr_inr / spot_inr) * 100
 
@@ -546,7 +539,7 @@ def main():
         for item in global_news[:6]:
             news_items_html += f'<div style="padding:6px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[{item["source"]}]</span> <a href="{item["link"]}" target="_blank" style="color:#e2e8f0;text-decoration:none">{item["title"]}</a></div>'
     else:
-        news_items_html = '<div id="live-news-box" style="color:#94a3b8">Syncing live crypto news wire...</div>'
+        news_items_html = '<div style="color:#94a3b8">Syncing live crypto news wire...</div>'
 
     rows_html = ""
     if os.path.exists(CSV_FILE):
@@ -573,7 +566,7 @@ def main():
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>ApexQuant CoinDCX Real-Time Live v7.0</title>
+<title>ApexQuant CoinDCX Real-Time Live v7.1</title>
 <style>
 body{{background:#04070f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:16px}}
 .header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px}}
@@ -595,7 +588,7 @@ th{{color:#94a3b8;background:#070b14}}
 </head>
 <body>
 <div class="header">
-  <div class="title">APEXQUANT // v7.0</div>
+  <div class="title">APEXQUANT // v7.1</div>
   <div class="right-hdr">
     <div class="clock" id="clk">{now_ist.strftime('%H:%M:%S IST')}</div>
     <button class="sync-btn" onclick="window.location.href=window.location.pathname+'?t='+Date.now()">↻ SYNC</button>
@@ -605,9 +598,9 @@ th{{color:#94a3b8;background:#070b14}}
   <div class="card"><div class="meta" id="roi-lbl">NET WALLET EQUITY ({net_roi:+.2f}%)</div><div class="price" id="live-eq" style="color:#00ff9d">{fmt_inr(equity)}</div>{spark_svg}<div class="meta" id="unrl-lbl">Unrealized Net: {unrealized_net_inr:+.2f} ₹ | 1$ = ₹{usd_inr:.2f}</div></div>
   <div class="card"><div class="meta">DAILY NET P&L (POST-TAX)</div><div class="price" style="color:{'#00ff9d' if state['daily_pnl']>=0 else '#ff4d6d'}">{state['daily_pnl']:+.2f} ₹</div><div class="meta">BTC: {btc_regime} | Breaker: -2.5%</div></div>
   <div class="card"><div class="meta">COINDCX FEES + 1% TDS PAID</div><div class="price" style="color:#f59e0b">₹{state['total_fees_gst'] + state['total_tds_deducted']:,.2f}</div><div class="meta">Fee+GST: ₹{state['total_fees_gst']:,.2f} | TDS: ₹{state['total_tds_deducted']:,.2f}</div></div>
-  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Slots: {len(state['positions'])}/4 | <span id="feed-st" style="color:#00ff9d">Connecting Live...</span></div></div>
+  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Slots: {len(state['positions'])}/4 | <span id="feed-st" style="color:#00ff9d">Live INR Feed</span></div></div>
 </div>
-<div class="sec">LIVE OPEN POSITIONS (REAL-TIME COINDCX 2-SECOND P&L)</div>
+<div class="sec">LIVE OPEN POSITIONS (REAL-TIME 3-SECOND P&L)</div>
 <div class="grid">{active_html}</div>
 <div class="sec">LIVE GLOBAL CRYPTO NEWS WIRE (AI SENTIMENT FILTER)</div>
 <div class="card" id="news-container" style="font-size:11px;line-height:1.5;margin-bottom:16px">{news_items_html}</div>
@@ -616,62 +609,14 @@ th{{color:#94a3b8;background:#070b14}}
 <div class="sec">COINDCX REALISTIC EXECUTION & TAX LEDGER</div>
 <table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Fee+TDS</th><th>Net P&L</th></tr></thead><tbody>{rows_html}</tbody></table>
 <script>
-const FX = {usd_inr};
 const BASE_CAP = {state['capital']};
 setInterval(()=>{{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{{timeZone:'Asia/Kolkata'}})+' IST'}},1000);
 
-function applyPriceMap(map, sourceLabel){{
-  if(Object.keys(map).length === 0) return false;
-  document.querySelectorAll('.live-px').forEach(el => {{
-    const s = el.dataset.sym;
-    if(map[s]) el.innerText = '₹' + map[s].toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
-  }});
-  let totUnrl = 0;
-  document.querySelectorAll('.active-pos').forEach(card => {{
-    const s = card.dataset.sym, side = card.dataset.side;
-    const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
-    if(map[s]){{
-      const cur = map[s];
-      const gross = side === 'LONG' ? (cur - entry)*qty : (entry - cur)*qty;
-      const fees = cur * qty * (0.00236 + (side === 'LONG' ? 0.01 : 0));
-      const net = gross - fees;
-      const pct = side === 'LONG' ? ((cur - entry)/entry)*100 : ((entry - cur)/entry)*100;
-      totUnrl += net;
-      const pnlEl = card.querySelector('.pos-pnl');
-      pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
-      pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
-    }}
-  }});
-  if(document.querySelectorAll('.active-pos').length > 0){{
-    const eq = BASE_CAP + totUnrl;
-    const roi = ((eq - 100000)/100000)*100;
-    document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
-    document.getElementById('roi-lbl').innerText = 'NET WALLET EQUITY (' + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
-    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | ' + sourceLabel;
-  }}
-  document.getElementById('feed-st').innerText = sourceLabel + ' • ' + new Date().getSeconds() + 's';
-  return true;
-}}
-
 async function tickLive(){{
-  const map = {{}};
-  try{{
-    const r = await fetch('https://api.coindcx.com/exchange/ticker');
-    const arr = await r.json();
-    arr.forEach(x => {{
-      if(x.market && x.market.endsWith('INR')){{
-        map[x.market.replace('INR','')] = parseFloat(x.last_price);
-      }} else if(x.market && x.market.endsWith('USDT')){{
-        const s = x.market.replace('USDT','');
-        if(!map[s]) map[s] = parseFloat(x.last_price) * FX;
-      }}
-    }});
-    if(applyPriceMap(map, 'CoinDCX Live')) return;
-  }}catch(e){{}}
-
   try{{
     const cg = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,ripple,solana,tron,dogecoin,chainlink&vs_currencies=inr');
     const d = await cg.json();
+    const map = {{}};
     if(d.bitcoin) map['BTC'] = d.bitcoin.inr;
     if(d.ethereum) map['ETH'] = d.ethereum.inr;
     if(d.binancecoin) map['BNB'] = d.binancecoin.inr;
@@ -680,10 +625,38 @@ async function tickLive(){{
     if(d.tron) map['TRX'] = d.tron.inr;
     if(d.dogecoin) map['DOGE'] = d.dogecoin.inr;
     if(d.chainlink) map['LINK'] = d.chainlink.inr;
-    applyPriceMap(map, 'Live INR Feed');
-  }}catch(e2){{
-    document.getElementById('feed-st').innerText = 'Syncing Feed...';
-  }}
+
+    if(Object.keys(map).length > 0){{
+      document.querySelectorAll('.live-px').forEach(el => {{
+        const s = el.dataset.sym;
+        if(map[s]) el.innerText = '₹' + map[s].toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
+      }});
+      let totUnrl = 0;
+      document.querySelectorAll('.active-pos').forEach(card => {{
+        const s = card.dataset.sym, side = card.dataset.side;
+        const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
+        if(map[s]){{
+          const cur = map[s];
+          const gross = side === 'LONG' ? (cur - entry)*qty : (entry - cur)*qty;
+          const fees = cur * qty * (0.00236 + (side === 'LONG' ? 0.01 : 0));
+          const net = gross - fees;
+          const pct = side === 'LONG' ? ((cur - entry)/entry)*100 : ((entry - cur)/entry)*100;
+          totUnrl += net;
+          const pnlEl = card.querySelector('.pos-pnl');
+          pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+          pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
+        }}
+      }});
+      if(document.querySelectorAll('.active-pos').length > 0){{
+        const eq = BASE_CAP + totUnrl;
+        const roi = ((eq - 100000)/100000)*100;
+        document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
+        document.getElementById('roi-lbl').innerText = 'NET WALLET EQUITY (' + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
+        document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | Live INR Feed';
+      }}
+      document.getElementById('feed-st').innerText = 'Live INR Feed • ' + new Date().getSeconds() + 's';
+    }}
+  }}catch(e){{}}
 }}
 
 async function refreshLiveNews(){{
@@ -699,7 +672,7 @@ async function refreshLiveNews(){{
   }}catch(e){{}}
 }}
 
-setInterval(tickLive, 2500);
+setInterval(tickLive, 3500);
 tickLive();
 refreshLiveNews();
 setInterval(refreshLiveNews, 60000);
@@ -708,7 +681,7 @@ setTimeout(()=>window.location.href=window.location.pathname+'?t='+Date.now(), 1
 </body></html>"""
     with open("index.html", "w") as f:
         f.write(html)
-    print("ApexQuant CoinDCX Real-Time Live v7.0 Updated Successfully!")
+    print("ApexQuant Unified Real-Time Live v7.1 Updated Successfully!")
 
 
 if __name__ == "__main__":
