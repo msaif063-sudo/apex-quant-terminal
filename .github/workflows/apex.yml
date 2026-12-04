@@ -1,1 +1,37 @@
+name: ApexQuant 24x7 Master Terminal
 
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apex-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install packages
+        run: pip install -q google-genai yfinance pandas requests beautifulsoup4 pydantic
+
+      - name: Run ApexQuant Engine
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python apex_quant.py
+
+      - name: Sync Terminal & Logs
+        run: |
+          git config user.name "ApexQuant AI"
+          git config user.email "apex@github.com"
+          git add apex_trades.csv index.html || true
+          git commit -m "Sync ApexQuant Terminal" || exit 0
+          git push
