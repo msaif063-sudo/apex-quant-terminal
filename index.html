@@ -2,106 +2,154 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta http-equiv="refresh" content="60">
-<title>ApexQuant Ultra v3.0 INR</title>
+<title>ApexQuant CoinDCX Real-Sim v6.0 LIVE</title>
 <style>
-body{background:#050811;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:16px}
+body{background:#04070f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:16px}
 .header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px}
-.title{font-size:17px;font-weight:900;color:#38bdf8;letter-spacing:1px}
+.title{font-size:16px;font-weight:900;color:#38bdf8;letter-spacing:1px}
 .clock{font-size:12px;color:#00ff9d;background:#0f172a;padding:6px 10px;border-radius:8px;border:1px solid #1e293b}
 .sec{font-size:11px;font-weight:700;color:#64748b;letter-spacing:1px;margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:16px}
-.card{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px}
+.card{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:14px}
 .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .price{font-size:18px;font-weight:800;color:#fff;margin:4px 0}
 .meta{font-size:11px;color:#94a3b8;margin-bottom:6px}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;background:#1e293b;color:#38bdf8}
-table{width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden;font-size:12px}
-th,td{padding:10px;text-align:left;border-bottom:1px solid #1e293b}
-th{color:#94a3b8;background:#0b1120}
+table{width:100%;border-collapse:collapse;background:#0b1120;border-radius:12px;overflow:hidden;font-size:11px}
+th,td{padding:9px;text-align:left;border-bottom:1px solid #1e293b}
+th{color:#94a3b8;background:#070b14}
 </style>
 </head>
 <body>
 <div class="header">
-  <div class="title">APEXQUANT // ULTRA v3.0</div>
-  <div class="clock" id="clk">03:54:36 IST</div>
+  <div class="title">APEXQUANT // LIVE 2S</div>
+  <div class="clock" id="clk">04:08:24 IST</div>
 </div>
 <div class="grid">
-  <div class="card"><div class="meta">COMPOUNDING EQUITY (+0.29%)</div><div class="price" style="color:#00ff9d">₹100,287.51</div><svg viewBox="0 0 300 48" style="width:100%;height:48px"><polyline fill="none" stroke="#00ff9d" stroke-width="2.5" points="0.0,44.0 100.0,44.0 200.0,26.5 300.0,6.0"/></svg><div class="meta">Unrealized: +287.51 ₹ | 1$ = ₹92.96</div></div>
-  <div class="card"><div class="meta">DAILY REALIZED P&L</div><div class="price" style="color:#00ff9d">+0.00 ₹</div><div class="meta">Auto-Breaker: -3% | Chandelier Trail ON</div></div>
-  <div class="card"><div class="meta">SLOTS / WIN RATE</div><div class="price">3/4 (0%)</div><div class="meta">8-Pair Dual Engine | Risk: 1.5%/trade</div></div>
+  <div class="card"><div class="meta" id="roi-lbl">NET WALLET EQUITY (+0.27%)</div><div class="price" id="live-eq" style="color:#00ff9d">₹100,272.23</div><svg viewBox="0 0 300 48" style="width:100%;height:48px"><polyline fill="none" stroke="#00ff9d" stroke-width="2.5" points="0.0,44.0 75.0,44.0 150.0,26.5 225.0,6.0 300.0,8.0"/></svg><div class="meta" id="unrl-lbl">Unrealized Net: +272.23 ₹ | 1$ = ₹92.96</div></div>
+  <div class="card"><div class="meta">DAILY NET P&L (POST-TAX)</div><div class="price" style="color:#00ff9d">+0.00 ₹</div><div class="meta">BTC: NORMAL | Breaker: -2.5%</div></div>
+  <div class="card"><div class="meta">COINDCX FEES + 1% TDS PAID</div><div class="price" style="color:#f59e0b">₹0.00</div><div class="meta">Fee+GST: ₹0.00 | TDS: ₹0.00</div></div>
+  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">0% / 0.00x</div><div class="meta">Slots: 3/4 | 2s Live Ticker ON</div></div>
 </div>
-<div class="sec">LIVE ACTIVE POSITIONS (CHANDELIER TRAILING)</div>
+<div class="sec">LIVE OPEN POSITIONS (REAL-TIME 2-SECOND P&L)</div>
 <div class="grid">
-            <div class="card" style="border-color:#f59e0b">
+            <div class="card active-pos" data-sym="BTC" data-side="SHORT" data-entry="4470481.579096943" data-qty="0.005592238678914344" style="border-color:#f59e0b">
                 <div class="row"><b>BTC/INR</b><span style="color:#f59e0b;font-weight:800">SHORT</span></div>
-                <div class="price" style="color:#00ff9d">+51.83 ₹ (+0.21%)</div>
-                <div class="meta">Entry: ₹4,470,481.58 | Trail SL: ₹4,556,022.61</div>
+                <div class="price pos-pnl" style="color:#00ff9d">+73.12 ₹ (+0.53%)</div>
+                <div class="meta">Fill: ₹4,470,481.58 | <b>SL: ₹4,556,022.61</b></div>
+                <div class="meta" style="color:#38bdf8">T1 (+2.2%): ₹4,372,130.98 | T2 (+4%): ₹4,291,662.32</div>
                 <div class="badge" style="color:#e2e8f0">Macro and trend bearish momentum</div>
             </div>
-            <div class="card" style="border-color:#f59e0b">
-                <div class="row"><b>SOL/INR</b><span style="color:#f59e0b;font-weight:800">SHORT</span></div>
-                <div class="price" style="color:#00ff9d">+57.78 ₹ (+0.23%)</div>
-                <div class="meta">Entry: ₹5,630.59 | Trail SL: ₹5,740.84</div>
-                <div class="badge" style="color:#e2e8f0">Strong multi-timeframe bearish alignment.</div>
-            </div>
-            <div class="card" style="border-color:#f59e0b">
+            <div class="card active-pos" data-sym="XRP" data-side="SHORT" data-entry="71.84878192712404" data-qty="347.9530108855208" style="border-color:#f59e0b">
                 <div class="row"><b>XRP/INR</b><span style="color:#f59e0b;font-weight:800">SHORT</span></div>
-                <div class="price" style="color:#00ff9d">+177.90 ₹ (+0.71%)</div>
-                <div class="meta">Entry: ₹71.85 | Trail SL: ₹73.04</div>
+                <div class="price pos-pnl" style="color:#00ff9d">+233.39 ₹ (+1.17%)</div>
+                <div class="meta">Fill: ₹71.85 | <b>SL: ₹73.04</b></div>
+                <div class="meta" style="color:#38bdf8">T1 (+2.2%): ₹70.27 | T2 (+4%): ₹68.97</div>
                 <div class="badge" style="color:#e2e8f0">Strong macro downtrend with momentum</div>
+            </div>
+            <div class="card active-pos" data-sym="SOL" data-side="SHORT" data-entry="5630.587116177368" data-qty="4.440034313326212" style="border-color:#f59e0b">
+                <div class="row"><b>SOL/INR</b><span style="color:#f59e0b;font-weight:800">SHORT</span></div>
+                <div class="price pos-pnl" style="color:#ff4d6d">-34.28 ₹ (+0.10%)</div>
+                <div class="meta">Fill: ₹5,630.59 | <b>SL: ₹5,740.84</b></div>
+                <div class="meta" style="color:#38bdf8">T1 (+2.2%): ₹5,506.71 | T2 (+4%): ₹5,405.36</div>
+                <div class="badge" style="color:#e2e8f0">Strong multi-timeframe bearish alignment.</div>
             </div></div>
-<div class="sec">24x7 8-COIN QUANT SCANNER (INR)</div>
+<div class="sec">LIVE GLOBAL CRYPTO NEWS WIRE (AI SENTIMENT FILTER)</div>
+<div class="card" style="font-size:11px;line-height:1.6;color:#cbd5e1;margin-bottom:16px"><b>BTC:</b> Stock market today: Dow, S&P 500, Nasdaq sink as AI sell-off deepens, bitcoin falls below $50K<br><b>ETH:</b> Bitcoin Selloff Worsens. Even Elon Musk Can’t Stop It.<br><b>BNB:</b> Big Crypto Backers Try to Ease Panic<br><b>XRP:</b> Bitcoin Selloff Worsens. Even Elon Musk Can’t Stop It.<br><b>SOL:</b> Sphere Labs CEO says AI might be the last invention</div>
+<div class="sec">24x7 COINDCX TOP-8 INR LIVE PRICES</div>
 <div class="grid">
         <div class="card">
             <div class="row"><b>BTC/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹4,461,213.54</div>
-            <div class="meta">RSI: 40.9 | ADX: 23.1 | Vol: 0.4x</div>
-            <div class="badge">SHORT (+0.21%)</div>
+            <div class="price live-px" data-sym="BTC">₹4,444,689.90</div>
+            <div class="meta">RSI: 31.4 | ADX: 24.8 | Vol: 0.1x</div>
+            <div class="badge">SHORT (+0.53%)</div>
         </div>
         <div class="card">
             <div class="row"><b>ETH/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹138,993.79</div>
-            <div class="meta">RSI: 35.4 | ADX: 19.3 | Vol: 0.8x</div>
+            <div class="price live-px" data-sym="ETH">₹138,975.20</div>
+            <div class="meta">RSI: 22.8 | ADX: 18.6 | Vol: 0.2x</div>
             <div class="badge">CHOPPY (ADX 19)</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>SOL/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹5,617.57</div>
-            <div class="meta">RSI: 37.0 | ADX: 39.6 | Vol: 0.2x</div>
-            <div class="badge">SHORT (+0.23%)</div>
         </div>
         <div class="card">
             <div class="row"><b>BNB/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹43,839.94</div>
-            <div class="meta">RSI: 39.6 | ADX: 21.6 | Vol: 0.1x</div>
-            <div class="badge">CHOPPY (ADX 22)</div>
+            <div class="price live-px" data-sym="BNB">₹43,707.00</div>
+            <div class="meta">RSI: 26.7 | ADX: 21.4 | Vol: 0.1x</div>
+            <div class="badge">CHOPPY (ADX 21)</div>
         </div>
         <div class="card">
             <div class="row"><b>XRP/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹71.34</div>
-            <div class="meta">RSI: 42.5 | ADX: 41.4 | Vol: 0.1x</div>
-            <div class="badge">SHORT (+0.71%)</div>
+            <div class="price live-px" data-sym="XRP">₹70.97</div>
+            <div class="meta">RSI: 30.9 | ADX: 39.8 | Vol: 0.1x</div>
+            <div class="badge">SHORT (+1.17%)</div>
+        </div>
+        <div class="card">
+            <div class="row"><b>SOL/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
+            <div class="price live-px" data-sym="SOL">₹5,622.22</div>
+            <div class="meta">RSI: 29.8 | ADX: 39.4 | Vol: 0.3x</div>
+            <div class="badge">SHORT (+0.10%)</div>
+        </div>
+        <div class="card">
+            <div class="row"><b>TRX/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
+            <div class="price live-px" data-sym="TRX">₹25.17</div>
+            <div class="meta">RSI: 19.2 | ADX: 19.7 | Vol: 0.0x</div>
+            <div class="badge">CHOPPY (ADX 20)</div>
         </div>
         <div class="card">
             <div class="row"><b>DOGE/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹4.86</div>
-            <div class="meta">RSI: 33.5 | ADX: 14.4 | Vol: 0.9x</div>
-            <div class="badge">CHOPPY (ADX 14)</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>AVAX/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹542.70</div>
-            <div class="meta">RSI: 44.7 | ADX: 18.9 | Vol: 1.5x</div>
-            <div class="badge">CHOPPY (ADX 19)</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>ADA/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price">₹12.27</div>
-            <div class="meta">RSI: 41.1 | ADX: 15.5 | Vol: 0.6x</div>
+            <div class="price live-px" data-sym="DOGE">₹4.84</div>
+            <div class="meta">RSI: 22.7 | ADX: 14.6 | Vol: 0.6x</div>
             <div class="badge">CHOPPY (ADX 15)</div>
+        </div>
+        <div class="card">
+            <div class="row"><b>LINK/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
+            <div class="price live-px" data-sym="LINK">₹736.89</div>
+            <div class="meta">RSI: 22.7 | ADX: 15.9 | Vol: 1.0x</div>
+            <div class="badge">CHOPPY (ADX 16)</div>
         </div></div>
-<div class="sec">EXECUTION & PROFIT HARVEST LOG</div>
-<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action</th><th>Price (₹)</th><th>P&L (₹)</th></tr></thead><tbody><tr><td>2026-12-05 03:51</td><td><b>SOL/INR</b></td><td>OPEN SHORT</td><td>₹5,630.59</td><td style='color:#00ff9d'>+0.00 ₹</td></tr><tr><td>2026-12-05 03:51</td><td><b>BTC/INR</b></td><td>OPEN SHORT</td><td>₹4,470,481.58</td><td style='color:#00ff9d'>+0.00 ₹</td></tr><tr><td>2026-12-05 03:43</td><td><b>XRP/INR</b></td><td>OPEN SHORT</td><td>₹71.85</td><td style='color:#00ff9d'>+0.00 ₹</td></tr></tbody></table>
-<script>setInterval(()=>{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'},1000);</script>
+<div class="sec">COINDCX REALISTIC EXECUTION & TAX LEDGER</div>
+<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Fee+TDS</th><th>Net P&L</th></tr></thead><tbody><tr><td>2026-12-05 03:51</td><td><b>SOL/INR</b></td><td>OPEN SHORT</td><td>₹5,630.59</td><td style='color:#94a3b8'>-₹0.00</td><td style='color:#00ff9d'>+0.00 ₹</td></tr><tr><td>2026-12-05 03:51</td><td><b>BTC/INR</b></td><td>OPEN SHORT</td><td>₹4,470,481.58</td><td style='color:#94a3b8'>-₹0.00</td><td style='color:#00ff9d'>+0.00 ₹</td></tr><tr><td>2026-12-05 03:43</td><td><b>XRP/INR</b></td><td>OPEN SHORT</td><td>₹71.85</td><td style='color:#94a3b8'>-₹0.00</td><td style='color:#00ff9d'>+0.00 ₹</td></tr></tbody></table>
+<script>
+const FX = 92.95999908447266;
+const BASE_CAP = 100000.0;
+const SYMS = ["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","LINKUSDT"];
+setInterval(()=>{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'},1000);
+async function tickLive(){
+  try{
+    const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(SYMS)));
+    const arr = await r.json();
+    const map = {};
+    arr.forEach(x => map[x.symbol.replace('USDT','')] = parseFloat(x.price) * FX);
+    document.querySelectorAll('.live-px').forEach(el => {
+      const s = el.dataset.sym;
+      if(map[s]) el.innerText = '₹' + map[s].toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+    });
+    let totUnrl = 0;
+    document.querySelectorAll('.active-pos').forEach(card => {
+      const s = card.dataset.sym, side = card.dataset.side;
+      const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
+      if(map[s]){
+        const cur = map[s];
+        const gross = side === 'LONG' ? (cur - entry)*qty : (entry - cur)*qty;
+        const fees = cur * qty * (0.00236 + (side === 'LONG' ? 0.01 : 0));
+        const net = gross - fees;
+        const pct = side === 'LONG' ? ((cur - entry)/entry)*100 : ((entry - cur)/entry)*100;
+        totUnrl += net;
+        const pnlEl = card.querySelector('.pos-pnl');
+        pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+        pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
+      }
+    });
+    if(document.querySelectorAll('.active-pos').length > 0){
+      const eq = BASE_CAP + totUnrl;
+      const roi = ((eq - 100000)/100000)*100;
+      document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+      document.getElementById('roi-lbl').innerText = 'NET WALLET EQUITY (' + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
+      document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | 1$ = ₹' + FX.toFixed(2);
+    }
+  }catch(e){}
+}
+setInterval(tickLive, 2000);
+tickLive();
+setTimeout(()=>location.reload(), 120000);
+</script>
 </body></html>
