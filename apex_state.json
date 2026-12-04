@@ -1,8 +1,25 @@
 {
   "currency": "INR",
   "capital": 100000.0,
-  "positions": {},
+  "positions": {
+    "XRP-USD": {
+      "side": "SHORT",
+      "entry": 71.84878192712404,
+      "peak": 71.84878192712404,
+      "qty": 347.9530108855208,
+      "sl": 73.0368094937775,
+      "tp1": false,
+      "tp2": false,
+      "reason": "Strong macro downtrend with momentum"
+    }
+  },
   "daily_pnl": 0.0,
   "last_day": "2026-12-05",
-  "cooldown": {}
+  "cooldown": {},
+  "wins": 0,
+  "total_trades": 0,
+  "equity_history": [
+    100000.0,
+    100000.0
+  ]
 }
