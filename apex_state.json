@@ -1,21 +1,47 @@
 {
-  "version": "v9_0_saif_pro",
+  "version": "v10_1_15sec_sniper",
   "currency": "INR",
-  "capital": 100000.0,
+  "capital": 99980.001,
   "peak_equity": 100000.0,
-  "positions": {},
-  "daily_pnl": 0.0,
+  "positions": {
+    "ETH-USD": {
+      "side": "SHORT",
+      "entry": 130257.39591300234,
+      "peak": 130257.39591300234,
+      "qty": 0.1919276815321662,
+      "sl": 131795.56762246287,
+      "tp1": false,
+      "tp2": false,
+      "opened_ts": 1796454857.5037742,
+      "pattern": "EMA21 Bearish Rejection",
+      "chart_reason": "4H and 1H bearish rejection at EMA21",
+      "news_impact": "Negative regulatory and market sentiment updates"
+    },
+    "TRX-USD": {
+      "side": "SHORT",
+      "entry": 24.14897928078885,
+      "peak": 24.14897928078885,
+      "qty": 1035.1369185978874,
+      "sl": 24.338865418550007,
+      "tp1": false,
+      "tp2": false,
+      "opened_ts": 1796454857.5037742,
+      "pattern": "Higher-Low Breakout",
+      "chart_reason": "Bearish 4H and 1H rejection at EMA21",
+      "news_impact": "Negative macro regulatory and market sentiment"
+    }
+  },
+  "daily_pnl": -19.999000000000002,
   "last_day": "2026-12-05",
   "cooldown": {},
   "wins": 0,
   "total_trades": 0,
   "gross_profit": 0.0,
   "gross_loss": 0.0,
-  "total_fees_paid": 0.0,
+  "total_fees_paid": 19.999000000000002,
   "equity_history": [
     100000.0,
-    100000.0,
-    100000.0
+    99980.0
   ],
   "loss_streak": 0,
   "global_pause_until": 0
