@@ -2,151 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>ApexQuant CoinDCX Real-Time Live v7.1</title>
+<meta name="apple-mobile-web-app-title" content="Saif AI Bot">
+<title>SAIF'S APEXQUANT // AI Trading Bot v9.0</title>
 <style>
 body{background:#04070f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:16px}
 .header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px}
-.title{font-size:15px;font-weight:900;color:#38bdf8;letter-spacing:1px}
+.brand-box{display:flex;flex-direction:column}
+.title{font-size:15px;font-weight:900;color:#38bdf8;letter-spacing:0.8px}
+.subtitle{font-size:10px;font-weight:700;color:#00ff9d;letter-spacing:1.2px;margin-top:2px}
 .right-hdr{display:flex;gap:8px;align-items:center}
 .clock{font-size:11px;color:#00ff9d;background:#0f172a;padding:6px 9px;border-radius:8px;border:1px solid #1e293b}
 .sync-btn{font-size:11px;font-weight:800;color:#fff;background:#0284c7;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}
 .sec{font-size:11px;font-weight:700;color:#64748b;letter-spacing:1px;margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:16px}
-.card{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:14px}
+.card{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:14px;transition:border-color 0.2s}
 .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.price{font-size:18px;font-weight:800;color:#fff;margin:4px 0}
+.price{font-size:18px;font-weight:800;color:#fff;margin:4px 0;transition:color 0.15s}
 .meta{font-size:11px;color:#94a3b8;margin-bottom:6px}
-.badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;background:#1e293b;color:#38bdf8}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:6px;background:#1e293b;color:#38bdf8}
 table{width:100%;border-collapse:collapse;background:#0b1120;border-radius:12px;overflow:hidden;font-size:11px}
-th,td{padding:9px;text-align:left;border-bottom:1px solid #1e293b}
+th,td{padding:9px;text-align:left;border-bottom:1px solid #1e293b;vertical-align:top}
 th{color:#94a3b8;background:#070b14}
+.footer{text-align:center;font-size:10px;color:#64748b;margin-top:20px;padding-top:12px;border-top:1px solid #1e293b}
 </style>
 </head>
 <body>
 <div class="header">
-  <div class="title">APEXQUANT // v7.1</div>
+  <div class="brand-box">
+    <div class="title">SAIF'S APEXQUANT // v9.0</div>
+    <div class="subtitle">AI TRADING BOT • COINDCX PRO (0.04% FEE)</div>
+  </div>
   <div class="right-hdr">
-    <div class="clock" id="clk">11:58:00 IST</div>
+    <div class="clock" id="clk">12:09:47 IST</div>
     <button class="sync-btn" onclick="window.location.href=window.location.pathname+'?t='+Date.now()">↻ SYNC</button>
   </div>
 </div>
 <div class="grid">
-  <div class="card"><div class="meta" id="roi-lbl">NET WALLET EQUITY (-2.35%)</div><div class="price" id="live-eq" style="color:#00ff9d">₹97,650.41</div><svg viewBox="0 0 300 48" style="width:100%;height:48px"><polyline fill="none" stroke="#ff4d6d" stroke-width="2.5" points="0.0,10.5 25.0,19.3 50.0,6.0 75.0,19.3 100.0,37.1 125.0,20.2 150.0,30.4 175.0,41.0 200.0,40.7 225.0,42.0 250.0,42.2 275.0,42.3 300.0,44.0"/></svg><div class="meta" id="unrl-lbl">Unrealized Net: -977.06 ₹ | 1$ = ₹92.96</div></div>
-  <div class="card"><div class="meta">DAILY NET P&L (POST-TAX)</div><div class="price" style="color:#ff4d6d">-1372.53 ₹</div><div class="meta">BTC: NORMAL | Breaker: -2.5%</div></div>
-  <div class="card"><div class="meta">COINDCX FEES + 1% TDS PAID</div><div class="price" style="color:#f59e0b">₹1,042.02</div><div class="meta">Fee+GST: ₹294.91 | TDS: ₹747.10</div></div>
-  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">33% / 0.32x</div><div class="meta">Slots: 1/4 | <span id="feed-st" style="color:#00ff9d">Live INR Feed</span></div></div>
+  <div class="card"><div class="meta" id="roi-lbl">SAIF'S PORTFOLIO EQUITY (+0.00%)</div><div class="price" id="live-eq" style="color:#00ff9d">₹100,000.00</div><svg viewBox="0 0 300 48" style="width:100%;height:48px"><polyline fill="none" stroke="#00ff9d" stroke-width="2.5" points="0.0,44.0 300.0,44.0"/></svg><div class="meta" id="unrl-lbl">Unrealized Net: +0.00 ₹ | 1$ = ₹92.96</div></div>
+  <div class="card"><div class="meta">DAILY NET P&L (0% TDS)</div><div class="price" style="color:#00ff9d">+0.00 ₹</div><div class="meta">BTC: NORMAL | Breaker: -2.5%</div></div>
+  <div class="card"><div class="meta">EXCHANGE FEES (0.04% FLAT)</div><div class="price" style="color:#38bdf8">₹0.00</div><div class="meta">0.04% Futures Fee | TDS: ₹0.00</div></div>
+  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">0% / 0.00x</div><div class="meta">Slots: 0/4 | <span id="feed-st" style="color:#00ff9d">1s Live Stream</span></div></div>
 </div>
-<div class="sec">LIVE OPEN POSITIONS (REAL-TIME 3-SECOND P&L)</div>
-<div class="grid">
-            <div class="card active-pos" data-sym="BTC" data-side="SHORT" data-entry="4020131.9285000004" data-qty="0.00616582871408864" style="border-color:#f59e0b">
-                <div class="row"><b>BTC/INR</b><span style="color:#f59e0b;font-weight:800">SHORT</span></div>
-                <div class="price pos-pnl" style="color:#ff4d6d">-977.06 ₹ (-3.70%)</div>
-                <div class="meta">Fill: ₹4,020,131.93 | <b>SL: ₹4,208,200.23</b></div>
-                <div class="meta" style="color:#38bdf8">T1 (+2.2%): ₹3,931,689.03 | T2 (+4%): ₹3,859,326.65</div>
-                <div class="badge" style="color:#e2e8f0">Severe downtrend matches short rules.</div>
-            </div></div>
+<div class="sec">LIVE OPEN POSITIONS (1-SECOND P&L + TRADE RATIONALE)</div>
+<div class="grid"><div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px">Saif's AI Trading Bot Active — Scanning Top-8 Pairs for High-Probability Chart Patterns (ADX &ge; 25, RSI 38–62)...</div></div>
 <div class="sec">LIVE GLOBAL CRYPTO NEWS WIRE (AI SENTIMENT FILTER)</div>
-<div class="card" id="news-container" style="font-size:11px;line-height:1.5;margin-bottom:16px"><div style="padding:6px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/why-metaplanet-might-sell-bitcoin-to-buy-back-its-stock?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Why Metaplanet might sell Bitcoin to buy back its stock</a></div><div style="padding:6px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Here’s what happened in crypto today</a></div><div style="padding:6px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/fincen-delays-mexc-transfer-ban-30-days-exchange-seeks-resolution?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">FinCEN delays MEXC transfer ban by 30 days as exchange seeks resolution</a></div><div style="padding:6px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/binance-warns-chrome-flaw-could-expose-android-users-saved-passwords?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Binance warns Chrome flaw could expose Android users’ saved passwords</a></div></div>
-<div class="sec">24x7 COINDCX TOP-8 INR LIVE PRICES</div>
+<div class="card" id="news-container" style="font-size:11px;line-height:1.5;margin-bottom:16px"><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/why-metaplanet-might-sell-bitcoin-to-buy-back-its-stock?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Why Metaplanet might sell Bitcoin to buy back its stock</a></div><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Here’s what happened in crypto today</a></div><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/fincen-delays-mexc-transfer-ban-30-days-exchange-seeks-resolution?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">FinCEN delays MEXC transfer ban by 30 days as exchange seeks resolution</a></div><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/binance-warns-chrome-flaw-could-expose-android-users-saved-passwords?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Binance warns Chrome flaw could expose Android users’ saved passwords</a></div></div>
+<div class="sec">24x7 COINDCX TOP-8 INR LIVE TICKER (PER-SECOND STREAM)</div>
 <div class="grid">
         <div class="card">
             <div class="row"><b>BTC/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="BTC">₹4,166,674.00</div>
-            <div class="meta">RSI: 61.8 | ADX: 64.6 | Vol: 1.1x</div>
-            <div class="badge">SHORT (-3.70%)</div>
+            <div class="price live-px" data-sym="BTC">₹4,140,594.50</div>
+            <div class="meta">RSI: 57.2 | ADX: 63.5 | Vol: 0.0x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+            <div class="badge">LOW VOL (0.0x)</div>
         </div>
         <div class="card">
             <div class="row"><b>ETH/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="ETH">₹130,978.00</div>
-            <div class="meta">RSI: 62.8 | ADX: 56.0 | Vol: 0.9x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="ETH">₹130,321.56</div>
+            <div class="meta">RSI: 62.0 | ADX: 57.0 | Vol: 0.7x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+            <div class="badge">LOW VOL (0.7x)</div>
         </div>
         <div class="card">
             <div class="row"><b>BNB/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="BNB">₹40,962.00</div>
-            <div class="meta">RSI: 69.0 | ADX: 63.1 | Vol: 0.4x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="BNB">₹40,630.03</div>
+            <div class="meta">RSI: 66.8 | ADX: 63.1 | Vol: 0.3x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: Lower-High Breakdown</div>
+            <div class="badge">NO CHASE (RSI 67)</div>
         </div>
         <div class="card">
             <div class="row"><b>XRP/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="XRP">₹69.32</div>
-            <div class="meta">RSI: 66.9 | ADX: 71.3 | Vol: 0.7x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="XRP">₹69.05</div>
+            <div class="meta">RSI: 65.5 | ADX: 72.1 | Vol: 0.0x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA Trend Continuation</div>
+            <div class="badge">NO CHASE (RSI 65)</div>
         </div>
         <div class="card">
             <div class="row"><b>SOL/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="SOL">₹5,377.85</div>
-            <div class="meta">RSI: 65.6 | ADX: 78.6 | Vol: 0.7x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="SOL">₹5,325.68</div>
+            <div class="meta">RSI: 58.8 | ADX: 78.2 | Vol: 0.0x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA Trend Continuation</div>
+            <div class="badge">LOW VOL (0.0x)</div>
         </div>
         <div class="card">
             <div class="row"><b>TRX/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="TRX">₹24.01</div>
-            <div class="meta">RSI: 43.2 | ADX: 63.2 | Vol: 1.2x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="TRX">₹23.93</div>
+            <div class="meta">RSI: 38.3 | ADX: 63.1 | Vol: 0.2x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: Lower-High Breakdown</div>
+            <div class="badge">WAIT EMA21 PULLBACK</div>
         </div>
         <div class="card">
             <div class="row"><b>DOGE/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="DOGE">₹4.33</div>
-            <div class="meta">RSI: 62.1 | ADX: 59.8 | Vol: 0.2x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="DOGE">₹4.28</div>
+            <div class="meta">RSI: 56.8 | ADX: 59.8 | Vol: 0.2x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+            <div class="badge">LOW VOL (0.2x)</div>
         </div>
         <div class="card">
             <div class="row"><b>LINK/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-            <div class="price live-px" data-sym="LINK">₹701.12</div>
-            <div class="meta">RSI: 70.9 | ADX: 60.5 | Vol: 0.6x</div>
-            <div class="badge">STREAK SHIELD 3H</div>
+            <div class="price live-px" data-sym="LINK">₹695.25</div>
+            <div class="meta">RSI: 66.7 | ADX: 59.4 | Vol: 0.0x</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+            <div class="badge">NO CHASE (RSI 67)</div>
         </div></div>
-<div class="sec">COINDCX REALISTIC EXECUTION & TAX LEDGER</div>
-<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Fee+TDS</th><th>Net P&L</th></tr></thead><tbody><tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting CoinDCX A+ Setup (ADX &ge; 24, AI Conf &ge; 80%)...</td></tr></tbody></table>
+<div class="sec">SAIF'S AI BOT — EXECUTION & PROFIT LEDGER</div>
+<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action & Chart Rationale</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody><tr><td colspan='6' style='text-align:center;color:#64748b'>Fresh ₹1,00,000 Wallet Ready — Awaiting A+ Chart Pattern + News Setup...</td></tr></tbody></table>
+<div class="footer">SAIF'S APEXQUANT AI TRADING BOT v9.0 • 24x7 AUTONOMOUS QUANT ENGINE</div>
 <script>
-const BASE_CAP = 98627.46859518546;
+const FX = 92.95999908447266;
+const BASE_CAP = 100000.0;
+const prevPrices = {};
 setInterval(()=>{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'},1000);
 
-async function tickLive(){
-  try{
-    const cg = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,ripple,solana,tron,dogecoin,chainlink&vs_currencies=inr');
-    const d = await cg.json();
-    const map = {};
-    if(d.bitcoin) map['BTC'] = d.bitcoin.inr;
-    if(d.ethereum) map['ETH'] = d.ethereum.inr;
-    if(d.binancecoin) map['BNB'] = d.binancecoin.inr;
-    if(d.ripple) map['XRP'] = d.ripple.inr;
-    if(d.solana) map['SOL'] = d.solana.inr;
-    if(d.tron) map['TRX'] = d.tron.inr;
-    if(d.dogecoin) map['DOGE'] = d.dogecoin.inr;
-    if(d.chainlink) map['LINK'] = d.chainlink.inr;
-
-    if(Object.keys(map).length > 0){
-      document.querySelectorAll('.live-px').forEach(el => {
-        const s = el.dataset.sym;
-        if(map[s]) el.innerText = '₹' + map[s].toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
-      });
-      let totUnrl = 0;
-      document.querySelectorAll('.active-pos').forEach(card => {
-        const s = card.dataset.sym, side = card.dataset.side;
-        const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
-        if(map[s]){
-          const cur = map[s];
-          const gross = side === 'LONG' ? (cur - entry)*qty : (entry - cur)*qty;
-          const fees = cur * qty * (0.00236 + (side === 'LONG' ? 0.01 : 0));
-          const net = gross - fees;
-          const pct = side === 'LONG' ? ((cur - entry)/entry)*100 : ((entry - cur)/entry)*100;
-          totUnrl += net;
-          const pnlEl = card.querySelector('.pos-pnl');
-          pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
-          pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
-        }
-      });
-      if(document.querySelectorAll('.active-pos').length > 0){
-        const eq = BASE_CAP + totUnrl;
-        const roi = ((eq - 100000)/100000)*100;
-        document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
-        document.getElementById('roi-lbl').innerText = 'NET WALLET EQUITY (' + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
-        document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | Live INR Feed';
+function updateAllLive(map){
+  if(Object.keys(map).length === 0) return;
+  document.querySelectorAll('.live-px').forEach(el => {
+    const s = el.dataset.sym;
+    if(map[s]){
+      const val = map[s];
+      const old = prevPrices[s];
+      el.innerText = '₹' + val.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+      if(old !== undefined && val !== old){
+        el.style.color = val > old ? '#00ff9d' : '#ff4d6d';
+        setTimeout(()=>{ el.style.color = '#ffffff'; }, 450);
       }
-      document.getElementById('feed-st').innerText = 'Live INR Feed • ' + new Date().getSeconds() + 's';
+      prevPrices[s] = val;
     }
+  });
+  let totUnrl = 0;
+  document.querySelectorAll('.active-pos').forEach(card => {
+    const s = card.dataset.sym, side = card.dataset.side;
+    const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
+    if(map[s]){
+      const cur = map[s];
+      const gross = side === 'LONG' ? (cur - entry)*qty : (entry - cur)*qty;
+      const fees = cur * qty * 0.0004;
+      const net = gross - fees;
+      const pct = side === 'LONG' ? ((cur - entry)/entry)*100 : ((entry - cur)/entry)*100;
+      totUnrl += net;
+      const pnlEl = card.querySelector('.pos-pnl');
+      pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+      pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
+    }
+  });
+  if(document.querySelectorAll('.active-pos').length > 0){
+    const eq = BASE_CAP + totUnrl;
+    const roi = ((eq - 100000)/100000)*100;
+    document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('roi-lbl').innerText = "SAIF'S PORTFOLIO EQUITY (" + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
+    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | Live 1s Stream';
+  }
+  document.getElementById('feed-st').innerText = '1s Live Stream • ' + new Date().getSeconds() + 's';
+}
+
+async function tickFast1Sec(){
+  try{
+    const syms = encodeURIComponent('["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","LINKUSDT"]');
+    const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=' + syms);
+    const arr = await r.json();
+    const map = {};
+    arr.forEach(x => {
+      const s = x.symbol.replace('USDT','');
+      map[s] = parseFloat(x.price) * FX;
+    });
+    updateAllLive(map);
   }catch(e){}
 }
 
@@ -157,16 +176,16 @@ async function refreshLiveNews(){
     if(j && j.Data && j.Data.length > 0){
       const box = document.getElementById('news-container');
       box.innerHTML = j.Data.slice(0, 6).map(n =>
-        `<div style="padding:6px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[${n.source_info.name}]</span> <a href="${n.url}" target="_blank" style="color:#e2e8f0;text-decoration:none">${n.title}</a></div>`
+        `<div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[${n.source_info.name}]</span> <a href="${n.url}" target="_blank" style="color:#e2e8f0;text-decoration:none">${n.title}</a></div>`
       ).join('');
     }
   }catch(e){}
 }
 
-setInterval(tickLive, 3500);
-tickLive();
+setInterval(tickFast1Sec, 1000);
+tickFast1Sec();
 refreshLiveNews();
-setInterval(refreshLiveNews, 60000);
+setInterval(refreshLiveNews, 45000);
 setTimeout(()=>window.location.href=window.location.pathname+'?t='+Date.now(), 120000);
 </script>
 </body></html>

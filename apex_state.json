@@ -1,48 +1,21 @@
 {
-  "version": "v7_1_unified",
+  "version": "v9_0_saif_pro",
   "currency": "INR",
-  "capital": 98627.46859518546,
-  "peak_equity": 100318.54916414851,
-  "positions": {
-    "BTC-USD": {
-      "side": "SHORT",
-      "entry": 4020131.9285000004,
-      "peak": 4020131.9285000004,
-      "qty": 0.00616582871408864,
-      "sl": 4208200.226022788,
-      "tp1": false,
-      "tp2": false,
-      "opened_ts": 1796435802.813447,
-      "reason": "Severe downtrend matches short rules."
-    }
-  },
-  "daily_pnl": -1372.5314048145274,
+  "capital": 100000.0,
+  "peak_equity": 100000.0,
+  "positions": {},
+  "daily_pnl": 0.0,
   "last_day": "2026-12-05",
-  "cooldown": {
-    "XRP-USD": 1796435618.0733492,
-    "SOL-USD": 1796448230.67484
-  },
-  "wins": 1,
-  "total_trades": 3,
-  "gross_profit": 213.05683082460015,
-  "gross_loss": 662.1702269325883,
-  "total_fees_gst": 294.9137669410738,
-  "total_tds_deducted": 747.1019487916984,
+  "cooldown": {},
+  "wins": 0,
+  "total_trades": 0,
+  "gross_profit": 0.0,
+  "gross_loss": 0.0,
+  "total_fees_paid": 0.0,
   "equity_history": [
     100000.0,
-    99382.95,
-    100318.55,
-    99382.57,
-    98136.72,
-    99321.35,
-    98607.97,
-    97863.94,
-    97879.79,
-    97792.71,
-    97777.46,
-    97770.0,
-    97650.41
+    100000.0
   ],
-  "loss_streak": 2,
-  "global_pause_until": 1796453630.67484
+  "loss_streak": 0,
+  "global_pause_until": 0
 }
