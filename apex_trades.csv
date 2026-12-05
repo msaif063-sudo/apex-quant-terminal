@@ -1,3 +1,5 @@
 time,pair,side,price,fees,pnl,why
 2026-12-05 12:44:17,ETH/INR,OPEN SHORT (85%),130257.4,10.0,-10.0,EMA21 Bearish Rejection | 4H and 1H bearish rejection at EMA21 | News: Negative regulatory and market sentiment updates
 2026-12-05 12:44:17,TRX/INR,OPEN SHORT (85%),24.15,10.0,-10.0,Higher-Low Breakout | Bearish 4H and 1H rejection at EMA21 | News: Negative macro regulatory and market sentiment
+2026-12-05 16:16:50,ETH/INR,EXIT SHORT,131104.36,10.07,-172.62,ATR Stop-Loss protected capital
+2026-12-05 16:16:50,TRX/INR,EXIT SHORT,24.15,10.0,-8.71,ATR Stop-Loss protected capital
