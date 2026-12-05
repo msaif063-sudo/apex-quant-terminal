@@ -11,16 +11,15 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 IST = timezone(timedelta(hours=5, minutes=30))
-now_ist = datetime.now(IST)
 
 PAIRS = ["BTC-USD", "ETH-USD", "BNB-USD", "XRP-USD", "SOL-USD", "TRX-USD", "DOGE-USD", "LINK-USD"]
 STATE_FILE = "apex_state.json"
 CSV_FILE = "apex_trades.csv"
 
 # Real-World CoinDCX Futures Cost Model: Exact 0.04% Fee, Zero TDS
-FEE_RATE = 0.0004          # 0.04% flat taker/maker futures fee
-TDS_RATE = 0.0             # ₹0.00 TDS on Futures
-SLIPPAGE_RATE = 0.0001     # 0.01% tight orderbook spread
+FEE_RATE = 0.0004
+TDS_RATE = 0.0
+SLIPPAGE_RATE = 0.0001
 
 
 def get_usd_inr():
@@ -35,20 +34,19 @@ def get_usd_inr():
     return 92.95
 
 
-def get_realtime_prices_inr(usd_inr):
-    """Fetch sub-second accurate prices from Binance public ticker converted to INR."""
+def get_realtime_prices_usd():
     price_map = {}
     symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT", "SOLUSDT", "TRXUSDT", "DOGEUSDT", "LINKUSDT"]
     try:
         url = "https://api.binance.com/api/v3/ticker/price?symbols=" + urllib.request.quote(json.dumps(symbols, separators=(",", ":")))
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=6) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:
             arr = json.loads(resp.read().decode("utf-8"))
             for item in arr:
                 s = item.get("symbol", "").replace("USDT", "")
                 p = float(item.get("price", 0))
                 if s and p > 0:
-                    price_map[s] = p * usd_inr
+                    price_map[s] = p
     except Exception:
         pass
     return price_map
@@ -63,7 +61,7 @@ def get_global_crypto_news():
     for source_name, url in rss_urls:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:
                 xml_data = resp.read()
                 root = ET.fromstring(xml_data)
                 for item in root.findall(".//item")[:4]:
@@ -75,39 +73,26 @@ def get_global_crypto_news():
                         headlines.append({"source": source_name, "title": title, "link": link})
         except Exception:
             continue
-
-    if not headlines:
-        for pair in ["BTC-USD", "ETH-USD", "SOL-USD"]:
-            try:
-                t = yf.Ticker(pair)
-                for n in (getattr(t, "news", []) or [])[:2]:
-                    title = n.get("title") or (n.get("content", {}) or {}).get("title", "")
-                    if title:
-                        headlines.append({"source": "MarketWire", "title": title.strip(), "link": "#"})
-            except Exception:
-                pass
     return headlines[:8]
 
 
 def load_state():
-    """Auto-resets to fresh ₹1,00,000 capital when upgrading to v9_0_saif_pro."""
+    now_ist = datetime.now(IST)
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r") as f:
                 data = json.load(f)
-                if data.get("version") == "v9_0_saif_pro":
+                if data.get("version") == "v10_1_15sec_sniper":
                     return data
         except Exception:
             pass
-
     if os.path.exists(CSV_FILE):
         try:
             os.remove(CSV_FILE)
         except Exception:
             pass
-
     return {
-        "version": "v9_0_saif_pro",
+        "version": "v10_1_15sec_sniper",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -137,10 +122,15 @@ def clean_df(df):
     return df
 
 
-def compute_indicators(df):
-    close = df["Close"].squeeze()
-    high = df["High"].squeeze()
-    low = df["Low"].squeeze()
+def compute_indicators(df, live_price_usd=None):
+    close = df["Close"].squeeze().copy()
+    high = df["High"].squeeze().copy()
+    low = df["Low"].squeeze().copy()
+    if live_price_usd and live_price_usd > 0:
+        close.iloc[-1] = live_price_usd
+        high.iloc[-1] = max(float(high.iloc[-1]), live_price_usd)
+        low.iloc[-1] = min(float(low.iloc[-1]), live_price_usd)
+
     vol = df["Volume"].squeeze() if "Volume" in df.columns else pd.Series([1.0] * len(close), index=close.index)
 
     ema9 = close.ewm(span=9, adjust=False).mean()
@@ -187,35 +177,28 @@ def compute_indicators(df):
     elif c0 < float(ema21.iloc[-1]) and c1 >= float(ema21.iloc[-2]) and c0 < o0:
         pattern = "EMA21 Bearish Rejection"
     elif c0 > c1 > c2 and float(macd_hist.iloc[-1]) > float(macd_hist.iloc[-2]):
-        pattern = "Higher-Low Momentum Breakout"
+        pattern = "Higher-Low Breakout"
     elif c0 < c1 < c2 and float(macd_hist.iloc[-1]) < float(macd_hist.iloc[-2]):
         pattern = "Lower-High Breakdown"
     else:
         pattern = "EMA Trend Continuation"
 
     return {
-        "price": c0,
-        "ema9": float(ema9.iloc[-1]),
-        "ema21": float(ema21.iloc[-1]),
-        "ema50": float(ema50.iloc[-1]),
-        "ema200": float(ema200.iloc[-1]),
-        "rsi": float(rsi.iloc[-1]),
-        "atr": atr_val,
+        "price": c0, "ema9": float(ema9.iloc[-1]), "ema21": float(ema21.iloc[-1]),
+        "ema50": float(ema50.iloc[-1]), "ema200": float(ema200.iloc[-1]),
+        "rsi": float(rsi.iloc[-1]), "atr": atr_val,
         "adx": float(adx.iloc[-1]) if not pd.isna(adx.iloc[-1]) else 20.0,
-        "macd_hist": float(macd_hist.iloc[-1]),
-        "vol_ratio": vol_ratio,
-        "spike_ratio": spike_ratio,
-        "pct_change": pct_1h,
-        "ema21_dist_pct": ema21_dist_pct,
-        "pattern": pattern
+        "macd_hist": float(macd_hist.iloc[-1]), "vol_ratio": vol_ratio,
+        "spike_ratio": spike_ratio, "pct_change": pct_1h,
+        "ema21_dist_pct": ema21_dist_pct, "pattern": pattern
     }
 
 
 class TradeSignal(BaseModel):
     action: str = Field(description="BUY, SELL, or HOLD")
-    confidence: int = Field(description="Confidence 0 to 100")
-    news_impact: str = Field(description="Max 6 words summary of news impact")
-    chart_reason: str = Field(description="Max 8 words exact chart pattern + indicator trigger")
+    confidence: int = Field(description="Confluence score 0 to 100")
+    news_impact: str = Field(description="Max 6 words news summary")
+    chart_reason: str = Field(description="Max 8 words exact chart pattern trigger")
 
 
 def get_ai_verdict(pair, m15, h1, h4, global_news, btc_regime):
@@ -226,17 +209,14 @@ def get_ai_verdict(pair, m15, h1, h4, global_news, btc_regime):
     try:
         client = genai.Client(api_key=api_key)
         prompt = (
-            f"Saif's Institutional Crypto Quant Desk for {pair} (0.04% Futures Fee, Zero TDS):\n"
-            f"BTC Macro Regime: {btc_regime}\n"
-            f"Detected 15m Chart Pattern: {m15['pattern']}\n"
-            f"4H Macro: Price={h4['price']:.4f}, EMA50={h4['ema50']:.4f}, EMA200={h4['ema200']:.4f}, RSI={h4['rsi']:.1f}\n"
-            f"1H Structure: Price={h1['price']:.4f}, EMA21={h1['ema21']:.4f}, ADX={h1['adx']:.1f}, MACD_Hist={h1['macd_hist']:.4f}\n"
-            f"15m Entry: Price={m15['price']:.4f}, EMA9={m15['ema9']:.4f}, EMA21={m15['ema21']:.4f}, DistEMA21={m15['ema21_dist_pct']:.2f}%, RSI={m15['rsi']:.1f}, VolRatio={m15['vol_ratio']:.2f}x\n"
-            f"Live Global Breaking News: {news_txt}\n"
-            "STRICT HIGH-WIN-RATE RULES:\n"
-            "- BUY (Long): 4H & 1H aligned bullish, ADX >= 25, MACD_Hist > 0, RSI 42-62 (NEVER buy overbought >64!), pullback near EMA21, supportive/neutral news.\n"
-            "- SELL (Short): 4H & 1H aligned bearish, ADX >= 25, MACD_Hist < 0, RSI 38-58 (NEVER short oversold <36!), rejection near EMA21, bearish/neutral news.\n"
-            "- HOLD: If RSI is extreme (<37 or >63), low volume, or conflicting news."
+            f"Saif's 15-Second Specter Sniper Desk for {pair} (0.04% Futures Fee, Zero TDS):\n"
+            f"BTC Regime: {btc_regime} | Pattern: {m15['pattern']}\n"
+            f"4H: Price={h4['price']:.4f}, EMA50={h4['ema50']:.4f}, RSI={h4['rsi']:.1f}\n"
+            f"1H: Price={h1['price']:.4f}, EMA21={h1['ema21']:.4f}, ADX={h1['adx']:.1f}, MACD={h1['macd_hist']:.4f}\n"
+            f"15m: Price={m15['price']:.4f}, EMA21={m15['ema21']:.4f}, Dist={m15['ema21_dist_pct']:.2f}%, RSI={m15['rsi']:.1f}\n"
+            f"News: {news_txt}\n"
+            "Rules: BUY if 4H&1H bullish, ADX>=24, MACD>0, RSI 40-62, pullback near EMA21. "
+            "SELL if 4H&1H bearish, ADX>=24, MACD<0, RSI 38-60, rejection near EMA21. Score >=80 only for A+ setups."
         )
         res = client.models.generate_content(
             model="gemini-3.5-flash-lite",
@@ -284,36 +264,54 @@ def build_sparkline(vals):
 
 def main():
     usd_inr = get_usd_inr()
-    live_inr_spots = get_realtime_prices_inr(usd_inr)
     global_news = get_global_crypto_news()
     state = load_state()
 
-    today = now_ist.strftime("%Y-%m-%d")
-    if state.get("last_day") != today:
-        state["daily_pnl"] = 0.0
-        state["last_day"] = today
-        state["loss_streak"] = 0
-
-    market_cards = []
-    active_cards = []
-    unrealized_net_inr = 0.0
-    now_ts = time.time()
-    btc_dumping = False
-    btc_regime = "NORMAL"
-
+    # Cache Yahoo historical candles once per job, then run 18 rapid 15-second live cycles!
+    hist_cache = {}
     for pair in PAIRS:
-        sym = pair.replace("-USD", "")
-        label = f"{sym}/INR"
         try:
             df15 = clean_df(yf.download(pair, period="5d", interval="15m", progress=False))
             df1h = clean_df(yf.download(pair, period="1mo", interval="1h", progress=False))
             df4h = clean_df(yf.download(pair, period="3mo", interval="1h", progress=False))
-            if df15.empty or df1h.empty:
+            if not df15.empty and not df1h.empty:
+                df4h_res = df4h.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+                hist_cache[pair] = (df15, df1h, df4h_res)
+        except Exception:
+            continue
+
+    ai_cooldown_ts = {}
+    cached_ai = {}
+
+    for cycle in range(18):
+        now_ist = datetime.now(IST)
+        now_ts = time.time()
+        live_usd_spots = get_realtime_prices_usd()
+
+        today = now_ist.strftime("%Y-%m-%d")
+        if state.get("last_day") != today:
+            state["daily_pnl"] = 0.0
+            state["last_day"] = today
+            state["loss_streak"] = 0
+
+        market_cards = []
+        matrix_rows = ""
+        active_cards = []
+        unrealized_net_inr = 0.0
+        btc_dumping = False
+        btc_regime = "NORMAL"
+
+        for pair in PAIRS:
+            sym = pair.replace("-USD", "")
+            label = f"{sym}/INR"
+            if pair not in hist_cache:
                 continue
-            df4h_res = df4h.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
-            m15 = compute_indicators(df15)
-            h1 = compute_indicators(df1h)
-            h4 = compute_indicators(df4h_res) if len(df4h_res) > 50 else h1
+            df15, df1h, df4h_res = hist_cache[pair]
+            live_usd = live_usd_spots.get(sym)
+
+            m15 = compute_indicators(df15, live_usd)
+            h1 = compute_indicators(df1h, live_usd)
+            h4 = compute_indicators(df4h_res, live_usd) if len(df4h_res) > 50 else h1
 
             if pair == "BTC-USD":
                 if h1["pct_change"] <= -1.5:
@@ -322,8 +320,12 @@ def main():
                 elif h1["pct_change"] >= 1.5:
                     btc_regime = f"SURGING (+{h1['pct_change']:.2f}%)"
 
-            spot_inr = live_inr_spots.get(sym, m15["price"] * usd_inr)
+            spot_inr = (live_usd if live_usd else m15["price"]) * usd_inr
             atr_inr = max(m15["atr"] * usd_inr, spot_inr * 0.0025)
+
+            t15 = "BULL" if m15["price"] > m15["ema21"] else "BEAR"
+            t1h = "BULL" if h1["price"] > h1["ema21"] else "BEAR"
+            t4h = "BULL" if h4["price"] > h4["ema50"] else "BEAR"
 
             pos = state["positions"].get(pair)
             status_text = "SCANNING"
@@ -337,36 +339,35 @@ def main():
                 hours_open = (now_ts - pos["opened_ts"]) / 3600.0
 
                 exit_fill = spot_inr * (1 - SLIPPAGE_RATE) if side == "LONG" else spot_inr * (1 + SLIPPAGE_RATE)
-                profit_lock = pos["entry"] * (1.0030 if side == "LONG" else 0.9970)
+                zero_loss_lock = pos["entry"] * (1.0015 if side == "LONG" else 0.9985)
 
                 if side == "LONG":
                     pos["peak"] = max(pos["peak"], spot_inr)
                     gross_pnl = (exit_fill - pos["entry"]) * pos["qty"]
                     pct = ((exit_fill - pos["entry"]) / pos["entry"]) * 100
-                    chandelier_sl = pos["peak"] - (atr_inr * 1.3)
-                    if pct >= 0.8:
-                        pos["sl"] = max(pos["sl"], profit_lock, chandelier_sl)
+                    chandelier_sl = pos["peak"] - (atr_inr * 1.25)
+                    if pct >= 0.6:
+                        pos["sl"] = max(pos["sl"], zero_loss_lock, chandelier_sl)
                     hit_sl = spot_inr <= pos["sl"]
-                    tp1_p, tp2_p = pos["entry"] * 1.015, pos["entry"] * 1.028
+                    tp1_p, tp2_p = pos["entry"] * 1.014, pos["entry"] * 1.026
                 else:
                     pos["peak"] = min(pos["peak"], spot_inr)
                     gross_pnl = (pos["entry"] - exit_fill) * pos["qty"]
                     pct = ((pos["entry"] - exit_fill) / pos["entry"]) * 100
-                    chandelier_sl = pos["peak"] + (atr_inr * 1.3)
-                    if pct >= 0.8:
-                        pos["sl"] = min(pos["sl"], profit_lock, chandelier_sl)
+                    chandelier_sl = pos["peak"] + (atr_inr * 1.25)
+                    if pct >= 0.6:
+                        pos["sl"] = min(pos["sl"], zero_loss_lock, chandelier_sl)
                     hit_sl = spot_inr >= pos["sl"]
-                    tp1_p, tp2_p = pos["entry"] * 0.985, pos["entry"] * 0.972
+                    tp1_p, tp2_p = pos["entry"] * 0.986, pos["entry"] * 0.974
 
                 exit_val = exit_fill * pos["qty"]
                 est_exit_fee = exit_val * FEE_RATE
                 net_unrealized = gross_pnl - est_exit_fee
                 unrealized_net_inr += net_unrealized
 
-                if pct >= 1.5 and not pos["tp1"]:
+                if pct >= 1.4 and not pos["tp1"]:
                     book_qty = pos["qty"] * 0.50
-                    b_val = exit_fill * book_qty
-                    fee = b_val * FEE_RATE
+                    fee = (exit_fill * book_qty) * FEE_RATE
                     realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
                     state["capital"] += realized
                     state["daily_pnl"] += realized
@@ -378,20 +379,11 @@ def main():
                     pos["qty"] -= book_qty
                     pos["sl"] = pos["entry"] * (1.006 if side == "LONG" else 0.994)
                     pos["tp1"] = True
-                    log_trade({
-                        "time": now_ist.strftime("%Y-%m-%d %H:%M"),
-                        "pair": label,
-                        "side": f"TP1 BOOKED {side} (+1.5%)",
-                        "price": round(exit_fill, 2),
-                        "fees": round(fee, 2),
-                        "pnl": round(realized, 2),
-                        "why": "Partial profit locked; SL moved to profit"
-                    })
+                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M:%S"), "pair": label, "side": f"TP1 BOOKED {side} (+1.4%)", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2), "why": "50% profit banked; SL locked at +0.6%"})
 
-                if pct >= 2.8 and not pos["tp2"]:
-                    book_qty = pos["qty"] * 0.50
-                    b_val = exit_fill * book_qty
-                    fee = b_val * FEE_RATE
+                if pct >= 2.6 and not pos["tp2"]:
+                    book_qty = pos["qty"] * 0.60
+                    fee = (exit_fill * book_qty) * FEE_RATE
                     realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
                     state["capital"] += realized
                     state["daily_pnl"] += realized
@@ -401,23 +393,14 @@ def main():
                     state["total_trades"] += 1
                     state["loss_streak"] = 0
                     pos["qty"] -= book_qty
-                    pos["sl"] = pos["entry"] * (1.016 if side == "LONG" else 0.984)
+                    pos["sl"] = pos["entry"] * (1.015 if side == "LONG" else 0.985)
                     pos["tp2"] = True
-                    log_trade({
-                        "time": now_ist.strftime("%Y-%m-%d %H:%M"),
-                        "pair": label,
-                        "side": f"TP2 BOOKED {side} (+2.8%)",
-                        "price": round(exit_fill, 2),
-                        "fees": round(fee, 2),
-                        "pnl": round(realized, 2),
-                        "why": "Runner profit banked; trailing stop tightened"
-                    })
+                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M:%S"), "pair": label, "side": f"TP2 BOOKED {side} (+2.6%)", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2), "why": "80% profit banked; runner trailing"})
 
                 stale_exit = (hours_open >= 4.0 and abs(pct) < 0.4)
 
                 if hit_sl or stale_exit:
-                    b_val = exit_fill * pos["qty"]
-                    fee = b_val * FEE_RATE
+                    fee = (exit_fill * pos["qty"]) * FEE_RATE
                     realized = ((exit_fill - pos["entry"]) * pos["qty"] if side == "LONG" else (pos["entry"] - exit_fill) * pos["qty"]) - fee
                     state["capital"] += realized
                     state["daily_pnl"] += realized
@@ -427,7 +410,7 @@ def main():
                         state["wins"] += 1
                         state["gross_profit"] += realized
                         state["loss_streak"] = 0
-                        exit_why = "Trailing profit lock triggered on reversal"
+                        exit_why = "Zero-Loss Trailing Lock banked profit"
                     else:
                         state["gross_loss"] += abs(realized)
                         state["cooldown"][pair] = now_ts + 5400
@@ -436,31 +419,15 @@ def main():
                         if state["loss_streak"] >= 2:
                             state["global_pause_until"] = now_ts + 7200
                     exit_tag = "TIME EXIT" if stale_exit and not hit_sl else f"EXIT {side}"
-                    log_trade({
-                        "time": now_ist.strftime("%Y-%m-%d %H:%M"),
-                        "pair": label,
-                        "side": exit_tag,
-                        "price": round(exit_fill, 2),
-                        "fees": round(fee, 2),
-                        "pnl": round(realized, 2),
-                        "why": exit_why
-                    })
+                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M:%S"), "pair": label, "side": exit_tag, "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2), "why": exit_why})
                     del state["positions"][pair]
                     status_text = f"CLOSED ({realized:+.0f}₹)"
                 else:
                     status_text = f"{side} ({pct:+.2f}%)"
                     active_cards.append({
-                        "sym": sym,
-                        "pair": label,
-                        "side": side,
-                        "entry": pos["entry"],
-                        "qty": pos["qty"],
-                        "sl": pos["sl"],
-                        "tp1": tp1_p,
-                        "tp2": tp2_p,
-                        "pnl": net_unrealized,
-                        "pct": pct,
-                        "pattern": pos.get("pattern", m15["pattern"]),
+                        "sym": sym, "pair": label, "side": side, "entry": pos["entry"],
+                        "qty": pos["qty"], "sl": pos["sl"], "tp1": tp1_p, "tp2": tp2_p,
+                        "pnl": net_unrealized, "pct": pct, "pattern": pos.get("pattern", m15["pattern"]),
                         "chart_reason": pos.get("chart_reason", "EMA Pullback Confirmed"),
                         "news_impact": pos.get("news_impact", "Macro trend aligned")
                     })
@@ -478,22 +445,26 @@ def main():
                     status_text = "COOLDOWN 90M"
                 elif m15["spike_ratio"] >= 3.0:
                     status_text = "VOLATILITY SPIKE"
-                elif h1["adx"] < 25:
+                elif h1["adx"] < 24:
                     status_text = f"CHOPPY (ADX {h1['adx']:.0f})"
-                elif m15["rsi"] < 37 or m15["rsi"] > 63:
+                elif m15["rsi"] < 38 or m15["rsi"] > 62:
                     status_text = f"NO CHASE (RSI {m15['rsi']:.0f})"
                 elif abs(m15["ema21_dist_pct"]) > 0.85:
                     status_text = "WAIT EMA21 PULLBACK"
-                elif m15["vol_ratio"] < 0.75:
+                elif m15["vol_ratio"] < 0.20:
                     status_text = f"LOW VOL ({m15['vol_ratio']:.1f}x)"
                 else:
-                    action, conf, news_imp, chart_rsn = get_ai_verdict(pair, m15, h1, h4, global_news, btc_regime)
+                    if now_ts - ai_cooldown_ts.get(pair, 0) >= 60 or pair not in cached_ai:
+                        cached_ai[pair] = get_ai_verdict(pair, m15, h1, h4, global_news, btc_regime)
+                        ai_cooldown_ts[pair] = now_ts
+                    action, conf, news_imp, chart_rsn = cached_ai[pair]
+
                     dd_factor = 0.5 if state["capital"] < (state["peak_equity"] * 0.95) else 1.0
                     conf_mult = 1.25 if conf >= 88 else 1.0
                     risk_inr = state["capital"] * 0.0125 * dd_factor * conf_mult
-                    sl_dist = atr_inr * 1.5
+                    sl_dist = atr_inr * 1.45
 
-                    if action == "BUY" and conf >= 80 and len(state["positions"]) < 4 and 41 <= m15["rsi"] <= 62:
+                    if action == "BUY" and conf >= 80 and len(state["positions"]) < 4 and 40 <= m15["rsi"] <= 62:
                         if btc_dumping and pair != "BTC-USD":
                             status_text = "BTC DUMP GUARD"
                         elif long_count >= 2:
@@ -512,19 +483,10 @@ def main():
                                 "sl": sl_price, "tp1": False, "tp2": False, "opened_ts": now_ts,
                                 "pattern": m15["pattern"], "chart_reason": chart_rsn, "news_impact": news_imp
                             }
-                            log_trade({
-                                "time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label,
-                                "side": f"OPEN LONG ({conf}%)", "price": round(entry_fill, 2),
-                                "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2), "why": why_str
-                            })
-                            status_text = f"NEW LONG ({conf}%)"
-                            active_cards.append({
-                                "sym": sym, "pair": label, "side": "LONG", "entry": entry_fill, "qty": qty,
-                                "sl": sl_price, "tp1": entry_fill * 1.015, "tp2": entry_fill * 1.028,
-                                "pnl": -entry_fee, "pct": 0.0, "pattern": m15["pattern"],
-                                "chart_reason": chart_rsn, "news_impact": news_imp
-                            })
-                    elif action == "SELL" and conf >= 80 and len(state["positions"]) < 4 and 38 <= m15["rsi"] <= 59:
+                            log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M:%S"), "pair": label, "side": f"OPEN LONG ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2), "why": why_str})
+                            status_text = f"A+ LONG ({conf}%)"
+                            active_cards.append({"sym": sym, "pair": label, "side": "LONG", "entry": entry_fill, "qty": qty, "sl": sl_price, "tp1": entry_fill * 1.014, "tp2": entry_fill * 1.026, "pnl": -entry_fee, "pct": 0.0, "pattern": m15["pattern"], "chart_reason": chart_rsn, "news_impact": news_imp})
+                    elif action == "SELL" and conf >= 80 and len(state["positions"]) < 4 and 38 <= m15["rsi"] <= 60:
                         if short_count >= 2:
                             status_text = "MAX 2 SHORTS CAP"
                         else:
@@ -541,210 +503,261 @@ def main():
                                 "sl": sl_price, "tp1": False, "tp2": False, "opened_ts": now_ts,
                                 "pattern": m15["pattern"], "chart_reason": chart_rsn, "news_impact": news_imp
                             }
-                            log_trade({
-                                "time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label,
-                                "side": f"OPEN SHORT ({conf}%)", "price": round(entry_fill, 2),
-                                "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2), "why": why_str
-                            })
-                            status_text = f"NEW SHORT ({conf}%)"
-                            active_cards.append({
-                                "sym": sym, "pair": label, "side": "SHORT", "entry": entry_fill, "qty": qty,
-                                "sl": sl_price, "tp1": entry_fill * 0.985, "tp2": entry_fill * 0.972,
-                                "pnl": -entry_fee, "pct": 0.0, "pattern": m15["pattern"],
-                                "chart_reason": chart_rsn, "news_impact": news_imp
-                            })
+                            log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M:%S"), "pair": label, "side": f"OPEN SHORT ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2), "why": why_str})
+                            status_text = f"A+ SHORT ({conf}%)"
+                            active_cards.append({"sym": sym, "pair": label, "side": "SHORT", "entry": entry_fill, "qty": qty, "sl": sl_price, "tp1": entry_fill * 0.986, "tp2": entry_fill * 0.974, "pnl": -entry_fee, "pct": 0.0, "pattern": m15["pattern"], "chart_reason": chart_rsn, "news_impact": news_imp})
                     else:
                         status_text = f"{action} ({conf}%) • {m15['pattern']}"
 
+            c15 = "#00ff9d" if t15 == "BULL" else "#ff4d6d"
+            c1h = "#00ff9d" if t1h == "BULL" else "#ff4d6d"
+            c4h = "#00ff9d" if t4h == "BULL" else "#ff4d6d"
+            matrix_rows += f"<tr onclick=\"loadTVChart('{sym}')\" style='cursor:pointer'><td><b>{sym}</b></td><td style='color:{c15};font-weight:700'>{t15}</td><td style='color:{c1h};font-weight:700'>{t1h}</td><td style='color:{c4h};font-weight:700'>{t4h}</td><td>{m15['rsi']:.0f}</td><td style='color:#38bdf8'>{status_text}</td></tr>"
+
             market_cards.append({
-                "sym": sym,
-                "pair": label,
-                "price": spot_inr,
-                "rsi": round(m15["rsi"], 1),
-                "adx": round(h1["adx"], 1),
-                "vol": round(m15["vol_ratio"], 1),
-                "pattern": m15["pattern"],
-                "trend": "BULLISH" if h4["price"] > h4["ema50"] else "BEARISH",
-                "status": status_text
+                "sym": sym, "pair": label, "price": spot_inr,
+                "rsi": round(m15["rsi"], 1), "adx": round(h1["adx"], 1),
+                "vol": round(m15["vol_ratio"], 1), "pattern": m15["pattern"],
+                "trend": "BULLISH" if t4h == "BULL" else "BEARISH", "status": status_text
             })
-        except Exception as e:
-            market_cards.append({"sym": sym, "pair": label, "price": 0, "rsi": 0, "adx": 0, "vol": 0, "pattern": "Syncing", "trend": "ERR", "status": str(e)[:22]})
 
-    equity = state["capital"] + unrealized_net_inr
-    state["peak_equity"] = max(state["peak_equity"], equity)
-    state["equity_history"].append(round(equity, 2))
-    state["equity_history"] = state["equity_history"][-60:]
-    save_state(state)
+        equity = state["capital"] + unrealized_net_inr
+        state["peak_equity"] = max(state["peak_equity"], equity)
+        if cycle == 0:
+            state["equity_history"].append(round(equity, 2))
+            state["equity_history"] = state["equity_history"][-60:]
+        save_state(state)
 
-    win_rate = (state["wins"] / state["total_trades"] * 100) if state["total_trades"] > 0 else 0.0
-    profit_factor = (state["gross_profit"] / max(state["gross_loss"], 1.0)) if state["gross_profit"] > 0 else 0.0
-    net_roi = ((equity - 100000.0) / 100000.0) * 100
-    spark_svg = build_sparkline(state["equity_history"])
+        win_rate = (state["wins"] / state["total_trades"] * 100) if state["total_trades"] > 0 else 0.0
+        profit_factor = (state["gross_profit"] / max(state["gross_loss"], 1.0)) if state["gross_profit"] > 0 else 0.0
+        net_roi = ((equity - 100000.0) / 100000.0) * 100
+        spark_svg = build_sparkline(state["equity_history"])
 
-    active_html = ""
-    if active_cards:
-        for a in active_cards:
-            scol = "#00ff9d" if a["side"] == "LONG" else "#f59e0b"
-            pcol = "#00ff9d" if a["pnl"] >= 0 else "#ff4d6d"
-            active_html += f"""
-            <div class="card active-pos" data-sym="{a['sym']}" data-side="{a['side']}" data-entry="{a['entry']}" data-qty="{a['qty']}" style="border-color:{scol}">
-                <div class="row"><b>{a['pair']}</b><span style="color:{scol};font-weight:800">{a['side']}</span></div>
-                <div class="price pos-pnl" style="color:{pcol}">{a['pnl']:+.2f} ₹ ({a['pct']:+.2f}%)</div>
-                <div class="meta">Fill: ₹{a['entry']:,.2f} | <b>Lock/SL: ₹{a['sl']:,.2f}</b></div>
-                <div class="meta" style="color:#38bdf8">TP1 (+1.5%): ₹{a['tp1']:,.2f} | TP2 (+2.8%): ₹{a['tp2']:,.2f}</div>
-                <div style="background:#070d19;border:1px solid #1e293b;border-radius:8px;padding:8px;margin-top:6px;font-size:10.5px;line-height:1.4">
-                    <div style="color:#00ff9d;font-weight:700">📊 Pattern: {a['pattern']}</div>
-                    <div style="color:#e2e8f0">🎯 Trigger: {a['chart_reason']}</div>
-                    <div style="color:#38bdf8">📰 News: {a['news_impact']}</div>
-                </div>
+        active_html = ""
+        if active_cards:
+            for a in active_cards:
+                scol = "#00ff9d" if a["side"] == "LONG" else "#f59e0b"
+                pcol = "#00ff9d" if a["pnl"] >= 0 else "#ff4d6d"
+                active_html += f"""
+                <div class="card active-pos" onclick="loadTVChart('{a['sym']}')" data-sym="{a['sym']}" data-side="{a['side']}" data-entry="{a['entry']}" data-qty="{a['qty']}" style="border-color:{scol};cursor:pointer">
+                    <div class="row"><b>{a['pair']}</b><span style="color:{scol};font-weight:800">{a['side']}</span></div>
+                    <div class="price pos-pnl" style="color:{pcol}">{a['pnl']:+.2f} ₹ ({a['pct']:+.2f}%)</div>
+                    <div class="meta">Fill: ₹{a['entry']:,.2f} | <b>Zero-Loss SL: ₹{a['sl']:,.2f}</b></div>
+                    <div class="meta" style="color:#38bdf8">TP1 (+1.4%): ₹{a['tp1']:,.2f} | TP2 (+2.6%): ₹{a['tp2']:,.2f}</div>
+                    <div style="background:#050a14;border:1px solid #1e293b;border-radius:8px;padding:8px;margin-top:6px;font-size:10.5px;line-height:1.4">
+                        <div style="color:#00ff9d;font-weight:700">📊 Pattern: {a['pattern']}</div>
+                        <div style="color:#e2e8f0">🎯 Trigger: {a['chart_reason']}</div>
+                        <div style="color:#38bdf8">📰 News: {a['news_impact']}</div>
+                    </div>
+                </div>"""
+        else:
+            active_html = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px">SPECTER 15-SEC SNIPER ACTIVE — Scanning Top-8 Pairs Every 15s for A+ Setups (ADX &ge; 24, RSI 38–62, Vol &ge; 0.20x)...</div>'
+
+        news_items_html = ""
+        if global_news:
+            for item in global_news[:6]:
+                news_items_html += f'<div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[{item["source"]}]</span> <a href="{item["link"]}" target="_blank" style="color:#e2e8f0;text-decoration:none">{item["title"]}</a></div>'
+        else:
+            news_items_html = '<div style="color:#94a3b8">Syncing live crypto news wire...</div>'
+
+        rows_html = ""
+        if os.path.exists(CSV_FILE):
+            tdf = pd.read_csv(CSV_FILE).tail(15).iloc[::-1]
+            for _, r in tdf.iterrows():
+                c = "#00ff9d" if r["pnl"] >= 0 else "#ff4d6d"
+                fee_col = r.get("fees", 0.0)
+                why_txt = r.get("why", "A+ Chart + AI Signal")
+                rows_html += f"<tr><td>{r['time']}</td><td><b>{r['pair']}</b></td><td>{r['side']}<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>{why_txt}</div></td><td>₹{r['price']:,.2f}</td><td style='color:#94a3b8'>-₹{fee_col:.2f}</td><td style='color:{c};font-weight:700'>{r['pnl']:+.2f} ₹</td></tr>"
+        if not rows_html:
+            rows_html = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Fresh ₹1,00,000 Wallet Ready — 15s Sniper Scanning Live Market...</td></tr>"
+
+        cards_html = ""
+        for c in market_cards:
+            t_col = "#00ff9d" if c["trend"] == "BULLISH" else "#ff4d6d"
+            cards_html += f"""
+            <div class="card" onclick="loadTVChart('{c['sym']}')" style="cursor:pointer">
+                <div class="row"><b>{c['pair']}</b><span style="color:{t_col};font-size:11px;font-weight:700">{c['trend']}</span></div>
+                <div class="price live-px" data-sym="{c['sym']}">{fmt_inr(c['price'])}</div>
+                <div class="meta">RSI: {c['rsi']} | ADX: {c['adx']} | Vol: {c['vol']}x</div>
+                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: {c['pattern']}</div>
+                <div class="badge">{c['status']}</div>
             </div>"""
-    else:
-        active_html = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px">Saif\'s AI Trading Bot Active — Scanning Top-8 Pairs for High-Probability Chart Patterns (ADX &ge; 25, RSI 38–62)...</div>'
 
-    news_items_html = ""
-    if global_news:
-        for item in global_news[:6]:
-            news_items_html += f'<div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[{item["source"]}]</span> <a href="{item["link"]}" target="_blank" style="color:#e2e8f0;text-decoration:none">{item["title"]}</a></div>'
-    else:
-        news_items_html = '<div style="color:#94a3b8">Syncing live crypto news wire...</div>'
-
-    rows_html = ""
-    if os.path.exists(CSV_FILE):
-        tdf = pd.read_csv(CSV_FILE).tail(15).iloc[::-1]
-        for _, r in tdf.iterrows():
-            c = "#00ff9d" if r["pnl"] >= 0 else "#ff4d6d"
-            fee_col = r.get("fees", 0.0)
-            why_txt = r.get("why", "Chart + AI Signal")
-            rows_html += f"<tr><td>{r['time']}</td><td><b>{r['pair']}</b></td><td>{r['side']}<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>{why_txt}</div></td><td>₹{r['price']:,.2f}</td><td style='color:#94a3b8'>-₹{fee_col:.2f}</td><td style='color:{c};font-weight:700'>{r['pnl']:+.2f} ₹</td></tr>"
-    if not rows_html:
-        rows_html = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Fresh ₹1,00,000 Wallet Ready — Awaiting A+ Chart Pattern + News Setup...</td></tr>"
-
-    cards_html = ""
-    for c in market_cards:
-        t_col = "#00ff9d" if c["trend"] == "BULLISH" else "#ff4d6d"
-        cards_html += f"""
-        <div class="card">
-            <div class="row"><b>{c['pair']}</b><span style="color:{t_col};font-size:11px;font-weight:700">{c['trend']}</span></div>
-            <div class="price live-px" data-sym="{c['sym']}">{fmt_inr(c['price'])}</div>
-            <div class="meta">RSI: {c['rsi']} | ADX: {c['adx']} | Vol: {c['vol']}x</div>
-            <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: {c['pattern']}</div>
-            <div class="badge">{c['status']}</div>
-        </div>"""
-
-    html = f"""<!DOCTYPE html>
+        html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="apple-mobile-web-app-title" content="Saif AI Bot">
-<title>SAIF'S APEXQUANT // AI Trading Bot v9.0</title>
+<meta name="apple-mobile-web-app-title" content="Saif Specter">
+<title>SAIF'S APEXQUANT // v10.1 SPECTER 15s SNIPER</title>
 <style>
-body{{background:#04070f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:16px}}
-.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px}}
-.brand-box{{display:flex;flex-direction:column}}
-.title{{font-size:15px;font-weight:900;color:#38bdf8;letter-spacing:0.8px}}
-.subtitle{{font-size:10px;font-weight:700;color:#00ff9d;letter-spacing:1.2px;margin-top:2px}}
+body{{background:#03060c;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:14px}}
+.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0f293a;padding-bottom:12px;margin-bottom:14px}}
+.title{{font-size:15px;font-weight:900;color:#00ff9d;letter-spacing:0.8px;text-shadow:0 0 12px rgba(0,255,157,0.3)}}
+.subtitle{{font-size:10px;font-weight:700;color:#38bdf8;letter-spacing:1.1px;margin-top:2px}}
 .right-hdr{{display:flex;gap:8px;align-items:center}}
-.clock{{font-size:11px;color:#00ff9d;background:#0f172a;padding:6px 9px;border-radius:8px;border:1px solid #1e293b}}
-.sync-btn{{font-size:11px;font-weight:800;color:#fff;background:#0284c7;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}}
-.sec{{font-size:11px;font-weight:700;color:#64748b;letter-spacing:1px;margin:14px 0 8px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:16px}}
-.card{{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:14px;transition:border-color 0.2s}}
+.clock{{font-size:11px;color:#00ff9d;background:#07131f;padding:6px 9px;border-radius:8px;border:1px solid #0f293a}}
+.sync-btn{{font-size:11px;font-weight:800;color:#03060c;background:#00ff9d;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}}
+.sec{{font-size:11px;font-weight:800;color:#38bdf8;letter-spacing:1px;margin:14px 0 8px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}}
+.card{{background:linear-gradient(145deg,#07111e,#040912);border:1px solid #132a3e;border-radius:12px;padding:13px;box-shadow:0 4px 20px rgba(0,0,0,0.4)}}
 .row{{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}}
-.price{{font-size:18px;font-weight:800;color:#fff;margin:4px 0;transition:color 0.15s}}
-.meta{{font-size:11px;color:#94a3b8;margin-bottom:6px}}
-.badge{{display:inline-block;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:6px;background:#1e293b;color:#38bdf8}}
-table{{width:100%;border-collapse:collapse;background:#0b1120;border-radius:12px;overflow:hidden;font-size:11px}}
-th,td{{padding:9px;text-align:left;border-bottom:1px solid #1e293b;vertical-align:top}}
-th{{color:#94a3b8;background:#070b14}}
-.footer{{text-align:center;font-size:10px;color:#64748b;margin-top:20px;padding-top:12px;border-top:1px solid #1e293b}}
+.price{{font-size:18px;font-weight:800;color:#fff;margin:4px 0;transition:color 0.1s}}
+.meta{{font-size:11px;color:#94a3b8;margin-bottom:5px}}
+.badge{{display:inline-block;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:6px;background:#0c1e30;color:#00ff9d;border:1px solid #163854}}
+.pill-bar{{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}}
+.pill{{background:#0b192c;color:#e2e8f0;border:1px solid #1e3a5f;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}}
+.pill.active{{background:#00ff9d;color:#03060c;border-color:#00ff9d}}
+table{{width:100%;border-collapse:collapse;background:#07111e;border-radius:12px;overflow:hidden;font-size:11px;border:1px solid #132a3e}}
+th,td{{padding:8px;text-align:left;border-bottom:1px solid #132a3e;vertical-align:top}}
+th{{color:#38bdf8;background:#040912}}
+.footer{{text-align:center;font-size:10px;color:#64748b;margin-top:18px;padding-top:12px;border-top:1px solid #0f293a}}
 </style>
 </head>
 <body>
 <div class="header">
-  <div class="brand-box">
-    <div class="title">SAIF'S APEXQUANT // v9.0</div>
-    <div class="subtitle">AI TRADING BOT • COINDCX PRO (0.04% FEE)</div>
+  <div>
+    <div class="title">SAIF'S APEXQUANT // v10.1</div>
+    <div class="subtitle">SPECTER 15s SNIPER • MS WS • 0.04% FEE</div>
   </div>
   <div class="right-hdr">
     <div class="clock" id="clk">{now_ist.strftime('%H:%M:%S IST')}</div>
     <button class="sync-btn" onclick="window.location.href=window.location.pathname+'?t='+Date.now()">↻ SYNC</button>
   </div>
 </div>
+
 <div class="grid">
-  <div class="card"><div class="meta" id="roi-lbl">SAIF'S PORTFOLIO EQUITY ({net_roi:+.2f}%)</div><div class="price" id="live-eq" style="color:#00ff9d">{fmt_inr(equity)}</div>{spark_svg}<div class="meta" id="unrl-lbl">Unrealized Net: {unrealized_net_inr:+.2f} ₹ | 1$ = ₹{usd_inr:.2f}</div></div>
+  <div class="card" style="border-color:#00ff9d44"><div class="meta" id="roi-lbl">SAIF'S SPECTER EQUITY ({net_roi:+.2f}%)</div><div class="price" id="live-eq" style="color:#00ff9d">{fmt_inr(equity)}</div>{spark_svg}<div class="meta" id="unrl-lbl">Unrealized Net: {unrealized_net_inr:+.2f} ₹ | 1$ = ₹{usd_inr:.2f}</div></div>
   <div class="card"><div class="meta">DAILY NET P&L (0% TDS)</div><div class="price" style="color:{'#00ff9d' if state['daily_pnl']>=0 else '#ff4d6d'}">{state['daily_pnl']:+.2f} ₹</div><div class="meta">BTC: {btc_regime} | Breaker: -2.5%</div></div>
-  <div class="card"><div class="meta">EXCHANGE FEES (0.04% FLAT)</div><div class="price" style="color:#38bdf8">₹{state['total_fees_paid']:,.2f}</div><div class="meta">0.04% Futures Fee | TDS: ₹0.00</div></div>
-  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Slots: {len(state['positions'])}/4 | <span id="feed-st" style="color:#00ff9d">1s Live Stream</span></div></div>
+  <div class="card"><div class="meta">COINDCX PRO FEES (0.04%)</div><div class="price" style="color:#38bdf8">₹{state['total_fees_paid']:,.2f}</div><div class="meta">0.04% Flat Fee | TDS: ₹0.00</div></div>
+  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Slots: {len(state['positions'])}/4 | <span id="ws-st" style="color:#00ff9d">Connecting WS...</span></div></div>
 </div>
-<div class="sec">LIVE OPEN POSITIONS (1-SECOND P&L + TRADE RATIONALE)</div>
+
+<div class="sec">LIVE SPECTER CANDLESTICK CHART (TAP COIN TO SWITCH)</div>
+<div class="card" style="padding:10px;margin-bottom:14px">
+  <div class="pill-bar" id="chart-pills">
+    <button class="pill active" onclick="loadTVChart('BTC',this)">BTC/INR</button>
+    <button class="pill" onclick="loadTVChart('ETH',this)">ETH/INR</button>
+    <button class="pill" onclick="loadTVChart('SOL',this)">SOL/INR</button>
+    <button class="pill" onclick="loadTVChart('XRP',this)">XRP/INR</button>
+    <button class="pill" onclick="loadTVChart('BNB',this)">BNB/INR</button>
+    <button class="pill" onclick="loadTVChart('TRX',this)">TRX/INR</button>
+    <button class="pill" onclick="loadTVChart('DOGE',this)">DOGE/INR</button>
+    <button class="pill" onclick="loadTVChart('LINK',this)">LINK/INR</button>
+  </div>
+  <div id="tv-box" style="height:290px;width:100%;border-radius:8px;overflow:hidden"></div>
+</div>
+
+<div class="sec">LIVE OPEN POSITIONS (MILLISECOND P&L + ZERO-LOSS LOCK)</div>
 <div class="grid">{active_html}</div>
-<div class="sec">LIVE GLOBAL CRYPTO NEWS WIRE (AI SENTIMENT FILTER)</div>
-<div class="card" id="news-container" style="font-size:11px;line-height:1.5;margin-bottom:16px">{news_items_html}</div>
-<div class="sec">24x7 COINDCX TOP-8 INR LIVE TICKER (PER-SECOND STREAM)</div>
+
+<div class="sec">MULTI-TIMEFRAME REGIME MATRIX (TAP ROW FOR CHART)</div>
+<table style="margin-bottom:14px"><thead><tr><th>Coin</th><th>15m</th><th>1H</th><th>4H</th><th>RSI</th><th>15s Sniper Radar</th></tr></thead><tbody>{matrix_rows}</tbody></table>
+
+<div class="sec">24x7 MILLISECOND INR LIVE TICKER STREAM</div>
 <div class="grid">{cards_html}</div>
+
+<div class="sec">LIVE GLOBAL CRYPTO NEWS WIRE (AI SENTIMENT FILTER)</div>
+<div class="card" id="news-container" style="font-size:11px;line-height:1.5;margin-bottom:14px">{news_items_html}</div>
+
 <div class="sec">SAIF'S AI BOT — EXECUTION & PROFIT LEDGER</div>
 <table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action & Chart Rationale</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody>{rows_html}</tbody></table>
-<div class="footer">SAIF'S APEXQUANT AI TRADING BOT v9.0 • 24x7 AUTONOMOUS QUANT ENGINE</div>
+<div class="footer">SAIF'S APEXQUANT v10.1 SPECTER 15s SNIPER • MILLISECOND WEBSOCKET ENGINE</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
 <script>
 const FX = {usd_inr};
 const BASE_CAP = {state['capital']};
 const prevPrices = {{}};
+let tickCount = 0;
+
 setInterval(()=>{{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{{timeZone:'Asia/Kolkata'}})+' IST'}},1000);
 
-function updateAllLive(map){{
-  if(Object.keys(map).length === 0) return;
-  document.querySelectorAll('.live-px').forEach(el => {{
-    const s = el.dataset.sym;
-    if(map[s]){{
-      const val = map[s];
-      const old = prevPrices[s];
-      el.innerText = '₹' + val.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
-      if(old !== undefined && val !== old){{
-        el.style.color = val > old ? '#00ff9d' : '#ff4d6d';
-        setTimeout(()=>{{ el.style.color = '#ffffff'; }}, 450);
-      }}
-      prevPrices[s] = val;
+function loadTVChart(sym, btn){{
+  if(btn){{
+    document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+  }}
+  document.getElementById('tv-box').innerHTML = '<div id="tv_chart_inner" style="height:290px;width:100%"></div>';
+  if(window.TradingView){{
+    new TradingView.widget({{
+      "autosize": true,
+      "symbol": "BINANCE:" + sym + "USDT",
+      "interval": "15",
+      "timezone": "Asia/Kolkata",
+      "theme": "dark",
+      "style": "1",
+      "locale": "en",
+      "backgroundColor": "#040912",
+      "gridColor": "#0f2236",
+      "hide_top_toolbar": true,
+      "hide_legend": false,
+      "save_image": false,
+      "container_id": "tv_chart_inner"
+    }});
+  }}
+}}
+loadTVChart('BTC');
+
+function applyTick(sym, usdPrice){{
+  const val = usdPrice * FX;
+  tickCount++;
+  document.querySelectorAll('.live-px[data-sym="'+sym+'"]').forEach(el => {{
+    const old = prevPrices[sym];
+    el.innerText = '₹' + val.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
+    if(old !== undefined && val !== old){{
+      el.style.color = val > old ? '#00ff9d' : '#ff4d6d';
+      clearTimeout(el._t);
+      el._t = setTimeout(()=>{{ el.style.color = '#ffffff'; }}, 250);
     }}
   }});
+  prevPrices[sym] = val;
+
   let totUnrl = 0;
   document.querySelectorAll('.active-pos').forEach(card => {{
     const s = card.dataset.sym, side = card.dataset.side;
     const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
-    if(map[s]){{
-      const cur = map[s];
+    const cur = prevPrices[s];
+    if(cur){{
       const gross = side === 'LONG' ? (cur - entry)*qty : (entry - cur)*qty;
       const fees = cur * qty * 0.0004;
       const net = gross - fees;
       const pct = side === 'LONG' ? ((cur - entry)/entry)*100 : ((entry - cur)/entry)*100;
       totUnrl += net;
-      const pnlEl = card.querySelector('.pos-pnl');
-      pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
-      pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
+      if(s === sym){{
+        const pnlEl = card.querySelector('.pos-pnl');
+        pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+        pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
+      }}
     }}
   }});
   if(document.querySelectorAll('.active-pos').length > 0){{
     const eq = BASE_CAP + totUnrl;
     const roi = ((eq - 100000)/100000)*100;
     document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
-    document.getElementById('roi-lbl').innerText = "SAIF'S PORTFOLIO EQUITY (" + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
-    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | Live 1s Stream';
+    document.getElementById('roi-lbl').innerText = "SAIF'S SPECTER EQUITY (" + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
+    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | Live MS Feed';
   }}
-  document.getElementById('feed-st').innerText = '1s Live Stream • ' + new Date().getSeconds() + 's';
+  if(tickCount % 5 === 0){{
+    document.getElementById('ws-st').innerText = 'MS WS Live • ' + tickCount + ' ticks';
+  }}
 }}
 
-async function tickFast1Sec(){{
-  try{{
-    const syms = encodeURIComponent('["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","LINKUSDT"]');
-    const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=' + syms);
-    const arr = await r.json();
-    const map = {{}};
-    arr.forEach(x => {{
-      const s = x.symbol.replace('USDT','');
-      map[s] = parseFloat(x.price) * FX;
-    }});
-    updateAllLive(map);
-  }}catch(e){{}}
+function startMillisecondWS(){{
+  const streams = "btcusdt@miniTicker/ethusdt@miniTicker/bnbusdt@miniTicker/xrpusdt@miniTicker/solusdt@miniTicker/trxusdt@miniTicker/dogeusdt@miniTicker/linkusdt@miniTicker";
+  const ws = new WebSocket("wss://stream.binance.com:9443/stream?streams=" + streams);
+  ws.onopen = () => {{ document.getElementById('ws-st').innerText = 'MS WS Connected'; }};
+  ws.onmessage = (evt) => {{
+    try{{
+      const msg = JSON.parse(evt.data);
+      if(msg && msg.data && msg.data.s && msg.data.c){{
+        const sym = msg.data.s.replace('USDT','');
+        applyTick(sym, parseFloat(msg.data.c));
+      }}
+    }}catch(e){{}}
+  }};
+  ws.onclose = () => {{ setTimeout(startMillisecondWS, 1500); }};
 }}
+startMillisecondWS();
 
 async function refreshLiveNews(){{
   try{{
@@ -758,17 +771,16 @@ async function refreshLiveNews(){{
     }}
   }}catch(e){{}}
 }}
-
-setInterval(tickFast1Sec, 1000);
-tickFast1Sec();
 refreshLiveNews();
 setInterval(refreshLiveNews, 45000);
-setTimeout(()=>window.location.href=window.location.pathname+'?t='+Date.now(), 120000);
+setTimeout(()=>window.location.href=window.location.pathname+'?t='+Date.now(), 60000);
 </script>
 </body></html>"""
-    with open("index.html", "w") as f:
-        f.write(html)
-    print("Saif's ApexQuant AI Trading Bot v9.0 Updated Successfully!")
+        with open("index.html", "w") as f:
+            f.write(html)
+        print(f"[Cycle {cycle+1}/18] Saif's ApexQuant v10.1 Specter 15s Sniper Updated at {now_ist.strftime('%H:%M:%S IST')}")
+        if cycle < 17:
+            time.sleep(15)
 
 
 if __name__ == "__main__":
