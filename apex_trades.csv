@@ -5,3 +5,5 @@ time,pair,side,price,fees,pnl,why
 2026-12-05 16:16:50,TRX/INR,EXIT SHORT,24.15,10.0,-8.71,ATR Stop-Loss protected capital
 2026-12-05 18:28:47,TRX/INR,OPEN SHORT (88%),23.88,9.98,-9.98,EMA Trend Continuation | Bearish trend with strong ADX continuation. | News: Crypto market dumps on fraud news.
 2026-12-05 20:08:23,BTC/INR,OPEN SHORT (85%),3996903.47,9.98,-9.98,EMA21 Bearish Rejection | EMA21 bearish rejection with high ADX | News: Negative news and margin call pressure
+2026-12-05 21:48:59,BTC/INR,TP1 BOOKED SHORT (+0.95%),3917567.03,5.87,291.24,60% profit banked; SL locked at +0.45%
+2026-12-05 21:48:59,BTC/INR,TP2 BOOKED SHORT (+1.90%),3917567.03,2.35,116.5,84% profit banked; runner trailing

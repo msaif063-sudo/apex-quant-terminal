@@ -1,15 +1,15 @@
 {
   "version": "v10_4_lte_shield",
   "currency": "INR",
-  "capital": 99778.70589153851,
-  "peak_equity": 100302.53909530233,
+  "capital": 100186.44818010816,
+  "peak_equity": 100830.31520558485,
   "positions": {
     "TRX-USD": {
       "side": "SHORT",
       "entry": 23.87866558399628,
-      "peak": 23.71675093181284,
+      "peak": 23.715149626820676,
       "qty": 1044.8517765306283,
-      "sl": 23.7849365907418,
+      "sl": 23.783330681997786,
       "tp1": false,
       "tp2": false,
       "opened_ts": 1796475527.766137,
@@ -20,28 +20,28 @@
     "BTC-USD": {
       "side": "SHORT",
       "entry": 3996903.4703120324,
-      "peak": 3974910.0083526373,
-      "qty": 0.006241624641501797,
-      "sl": 3990908.1151065645,
-      "tp1": false,
-      "tp2": false,
+      "peak": 3917175.312671244,
+      "qty": 0.0009986599426402877,
+      "sl": 3952937.5321386,
+      "tp1": true,
+      "tp2": true,
       "opened_ts": 1796481503.445898,
       "pattern": "EMA21 Bearish Rejection",
       "chart_reason": "EMA21 bearish rejection with high ADX",
       "news_impact": "Negative news and margin call pressure"
     }
   },
-  "daily_pnl": -221.29410846149602,
+  "daily_pnl": 186.44818010815357,
   "last_day": "2026-12-05",
   "cooldown": {
     "ETH-USD": 1796473010.3780239,
     "TRX-USD": 1796473010.3780239
   },
-  "wins": 0,
-  "total_trades": 2,
-  "gross_profit": 0.0,
+  "wins": 2,
+  "total_trades": 4,
+  "gross_profit": 407.7422885696496,
   "gross_loss": 181.33637352284686,
-  "total_fees_paid": 60.0212440844,
+  "total_fees_paid": 68.23711034231019,
   "equity_history": [
     100000.0,
     99980.0,
@@ -56,8 +56,9 @@
     99792.24,
     99769.62,
     99852.39,
-    100060.36
+    100060.36,
+    100830.32
   ],
-  "loss_streak": 2,
+  "loss_streak": 0,
   "global_pause_until": 1796474810.3780239
 }
