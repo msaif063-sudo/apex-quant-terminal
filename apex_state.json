@@ -1,47 +1,47 @@
 {
   "version": "v10_4_lte_shield",
   "currency": "INR",
-  "capital": 100186.44818010816,
+  "capital": 100297.90925403072,
   "peak_equity": 100830.31520558485,
   "positions": {
-    "TRX-USD": {
+    "DOGE-USD": {
       "side": "SHORT",
-      "entry": 23.87866558399628,
-      "peak": 23.715149626820676,
-      "qty": 1044.8517765306283,
-      "sl": 23.783330681997786,
+      "entry": 4.021047475495031,
+      "peak": 4.021047475495031,
+      "qty": 6237.054676460261,
+      "sl": 4.115786998613525,
       "tp1": false,
       "tp2": false,
-      "opened_ts": 1796475527.766137,
+      "opened_ts": 1796490843.49638,
       "pattern": "EMA Trend Continuation",
-      "chart_reason": "Bearish trend with strong ADX continuation.",
-      "news_impact": "Crypto market dumps on fraud news."
+      "chart_reason": "4H and 1H bearish trend continuation.",
+      "news_impact": "Crypto market pressured by macro uncertainty."
     },
-    "BTC-USD": {
+    "LINK-USD": {
       "side": "SHORT",
-      "entry": 3996903.4703120324,
-      "peak": 3917175.312671244,
-      "qty": 0.0009986599426402877,
-      "sl": 3952937.5321386,
-      "tp1": true,
-      "tp2": true,
-      "opened_ts": 1796481503.445898,
+      "entry": 662.6455796642191,
+      "peak": 662.6455796642191,
+      "qty": 37.84373695621132,
+      "sl": 675.6144875298099,
+      "tp1": false,
+      "tp2": false,
+      "opened_ts": 1796490843.49638,
       "pattern": "EMA21 Bearish Rejection",
-      "chart_reason": "EMA21 bearish rejection with high ADX",
-      "news_impact": "Negative news and margin call pressure"
+      "chart_reason": "EMA21 bearish rejection with strong trend",
+      "news_impact": "Crypto market news mixed and negative"
     }
   },
-  "daily_pnl": 186.44818010815357,
+  "daily_pnl": 297.9092540307269,
   "last_day": "2026-12-05",
   "cooldown": {
     "ETH-USD": 1796473010.3780239,
     "TRX-USD": 1796473010.3780239
   },
-  "wins": 2,
-  "total_trades": 4,
-  "gross_profit": 407.7422885696496,
+  "wins": 4,
+  "total_trades": 6,
+  "gross_profit": 539.2659536815486,
   "gross_loss": 181.33637352284686,
-  "total_fees_paid": 68.23711034231019,
+  "total_fees_paid": 99.81896977710076,
   "equity_history": [
     100000.0,
     99980.0,
@@ -57,7 +57,8 @@
     99769.62,
     99852.39,
     100060.36,
-    100830.32
+    100830.32,
+    100383.24
   ],
   "loss_streak": 0,
   "global_pause_until": 1796474810.3780239

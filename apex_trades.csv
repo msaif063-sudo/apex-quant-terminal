@@ -7,3 +7,7 @@ time,pair,side,price,fees,pnl,why
 2026-12-05 20:08:23,BTC/INR,OPEN SHORT (85%),3996903.47,9.98,-9.98,EMA21 Bearish Rejection | EMA21 bearish rejection with high ADX | News: Negative news and margin call pressure
 2026-12-05 21:48:59,BTC/INR,TP1 BOOKED SHORT (+0.95%),3917567.03,5.87,291.24,60% profit banked; SL locked at +0.45%
 2026-12-05 21:48:59,BTC/INR,TP2 BOOKED SHORT (+1.90%),3917567.03,2.35,116.5,84% profit banked; runner trailing
+2026-12-05 22:44:03,BTC/INR,EXIT SHORT,3952937.53,1.58,42.33,Zero-Loss Trailing Lock banked profit
+2026-12-05 22:44:03,TRX/INR,TIME EXIT,23.78,9.94,89.2,Zero-Loss Trailing Lock banked profit
+2026-12-05 22:44:03,DOGE/INR,OPEN SHORT (85%),4.02,10.03,-10.03,EMA Trend Continuation | 4H and 1H bearish trend continuation. | News: Crypto market pressured by macro uncertainty.
+2026-12-05 22:44:03,LINK/INR,OPEN SHORT (85%),662.65,10.03,-10.03,EMA21 Bearish Rejection | EMA21 bearish rejection with strong trend | News: Crypto market news mixed and negative
