@@ -1,13 +1,13 @@
 {
   "version": "v10_4_lte_shield",
   "currency": "INR",
-  "capital": 99788.68476001451,
+  "capital": 99778.70589153851,
   "peak_equity": 100302.53909530233,
   "positions": {
     "TRX-USD": {
       "side": "SHORT",
       "entry": 23.87866558399628,
-      "peak": 23.86332851749694,
+      "peak": 23.79624547410549,
       "qty": 1044.8517765306283,
       "sl": 24.05062305236213,
       "tp1": false,
@@ -16,9 +16,22 @@
       "pattern": "EMA Trend Continuation",
       "chart_reason": "Bearish trend with strong ADX continuation.",
       "news_impact": "Crypto market dumps on fraud news."
+    },
+    "BTC-USD": {
+      "side": "SHORT",
+      "entry": 3996903.4703120324,
+      "peak": 3996903.4703120324,
+      "qty": 0.006241624641501797,
+      "sl": 4107956.3188901907,
+      "tp1": false,
+      "tp2": false,
+      "opened_ts": 1796481503.445898,
+      "pattern": "EMA21 Bearish Rejection",
+      "chart_reason": "EMA21 bearish rejection with high ADX",
+      "news_impact": "Negative news and margin call pressure"
     }
   },
-  "daily_pnl": -211.31523998549457,
+  "daily_pnl": -221.29410846149602,
   "last_day": "2026-12-05",
   "cooldown": {
     "ETH-USD": 1796473010.3780239,
@@ -28,7 +41,7 @@
   "total_trades": 2,
   "gross_profit": 0.0,
   "gross_loss": 181.33637352284686,
-  "total_fees_paid": 50.04237560839855,
+  "total_fees_paid": 60.0212440844,
   "equity_history": [
     100000.0,
     99980.0,
@@ -41,7 +54,8 @@
     99798.66,
     99788.68,
     99792.24,
-    99769.62
+    99769.62,
+    99852.39
   ],
   "loss_streak": 2,
   "global_pause_until": 1796474810.3780239
