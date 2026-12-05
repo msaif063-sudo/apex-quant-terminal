@@ -1,6 +1,5 @@
 {
-  "version": "v11_0_quantum_pro",
-  "currency": "INR",
+  "version": "v12.1_quantum_pro",
   "capital": 100000.0,
   "peak_equity": 100000.0,
   "positions": {},
@@ -15,8 +14,10 @@
   "equity_history": [
     100000.0,
     100000.0,
+    100000.0,
     100000.0
   ],
   "loss_streak": 0,
-  "global_pause_until": 0
+  "global_pause_until": 0,
+  "currency": "INR"
 }
