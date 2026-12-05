@@ -1,42 +1,21 @@
 {
-  "version": "v10_4_lte_shield",
+  "version": "v11_0_quantum_pro",
   "currency": "INR",
-  "capital": 99195.72646424538,
-  "peak_equity": 100830.31520558485,
+  "capital": 100000.0,
+  "peak_equity": 100000.0,
   "positions": {},
   "daily_pnl": 0.0,
   "last_day": "2026-12-06",
-  "cooldown": {
-    "ETH-USD": 1796473010.3780239,
-    "TRX-USD": 1796473010.3780239,
-    "DOGE-USD": 1796499030.8102593,
-    "LINK-USD": 1796499030.8102593
-  },
-  "wins": 4,
-  "total_trades": 8,
-  "gross_profit": 539.2659536815486,
-  "gross_loss": 1283.5191633081847,
-  "total_fees_paid": 120.31423597586095,
+  "cooldown": {},
+  "wins": 0,
+  "total_trades": 0,
+  "gross_profit": 0.0,
+  "gross_loss": 0.0,
+  "total_fees_paid": 0.0,
   "equity_history": [
     100000.0,
-    99980.0,
-    99847.37,
-    100042.63,
-    99898.59,
-    100302.54,
-    99617.33,
-    99798.66,
-    99798.66,
-    99788.68,
-    99792.24,
-    99769.62,
-    99852.39,
-    100060.36,
-    100830.32,
-    100383.24,
-    97508.78,
-    99195.73
+    100000.0
   ],
   "loss_streak": 0,
-  "global_pause_until": 1796500830.8102593
+  "global_pause_until": 0
 }

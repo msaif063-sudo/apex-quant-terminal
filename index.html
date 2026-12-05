@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="apple-mobile-web-app-title" content="Saif Specter">
-<title>SAIF'S APEXQUANT // v10.4 LTE-SHIELD</title>
+<meta name="apple-mobile-web-app-title" content="Saif Quantum">
+<title>SAIF'S APEXQUANT // v11.0 QUANTUM PRO</title>
 <style>
 body{background:#03060c;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:14px}
 .header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0f293a;padding-bottom:12px;margin-bottom:14px}
@@ -13,7 +13,7 @@ body{background:#03060c;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
 .clock{font-size:11px;color:#00ff9d;background:#07131f;padding:6px 9px;border-radius:8px;border:1px solid #0f293a}
 .sync-btn{font-size:11px;font-weight:800;color:#03060c;background:#00ff9d;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}
 .sec{font-size:11px;font-weight:800;color:#38bdf8;letter-spacing:1px;margin:14px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
 .card{background:linear-gradient(145deg,#07111e,#040912);border:1px solid #132a3e;border-radius:12px;padding:13px;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
 .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .price{font-size:18px;font-weight:800;color:#fff;margin:4px 0;transition:color 0.1s}
@@ -31,23 +31,41 @@ th{color:#38bdf8;background:#040912}
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v10.4</div>
-    <div class="subtitle">LTE-SHIELD +0.95% TP1 • 1s LIVE • 0.04% FEE</div>
+    <div class="title">SAIF'S APEXQUANT // v11.0</div>
+    <div class="subtitle">QUANTUM PRO 5x • LTE 1s LIVE • 0.04% FEE</div>
   </div>
   <div class="right-hdr">
-    <div class="clock" id="clk">00:23:16 IST</div>
+    <div class="clock" id="clk">00:38:47 IST</div>
     <button class="sync-btn" onclick="window.location.href=window.location.pathname+'?t='+Date.now()">↻ SYNC</button>
   </div>
 </div>
 
 <div class="grid">
-  <div class="card" style="border-color:#00ff9d44"><div class="meta" id="roi-lbl">SAIF'S SPECTER EQUITY (-0.80%)</div><div class="price" id="live-eq" style="color:#00ff9d">₹99,195.73</div><svg viewBox="0 0 300 48" style="width:100%;height:48px"><polyline fill="none" stroke="#ff4d6d" stroke-width="2.5" points="0.0,15.5 17.6,15.7 35.3,17.2 52.9,15.0 70.6,16.7 88.2,12.0 105.9,19.9 123.5,17.8 141.2,17.8 158.8,17.9 176.5,17.9 194.1,18.1 211.8,17.2 229.4,14.8 247.1,6.0 264.7,11.1 282.4,44.0 300.0,24.7"/></svg><div class="meta" id="unrl-lbl">Unrealized Net: +0.00 ₹ | 1$ = ₹92.96</div></div>
-  <div class="card"><div class="meta">DAILY NET P&L (0% TDS)</div><div class="price" style="color:#00ff9d">+0.00 ₹</div><div class="meta">BTC: DUMPING (-1.94%) | Breaker: -2.5%</div></div>
-  <div class="card"><div class="meta">COINDCX PRO FEES (0.04%)</div><div class="price" style="color:#38bdf8">₹120.31</div><div class="meta">0.04% Flat Fee | TDS: ₹0.00</div></div>
-  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">50% / 0.42x</div><div class="meta">Slots: 0/4 | <span id="ws-st" style="color:#00ff9d">LTE Racing...</span></div></div>
+  <div class="card" style="border-color:#00ff9d44">
+    <div class="meta" id="roi-lbl">TOTAL PORTFOLIO EQUITY (+0.00%)</div>
+    <div class="price" id="live-eq" style="color:#00ff9d">₹100,000.00</div>
+    <svg viewBox="0 0 300 48" style="width:100%;height:48px"><polyline fill="none" stroke="#00ff9d" stroke-width="2.5" points="0.0,44.0 300.0,44.0"/></svg>
+    <div class="meta" id="unrl-lbl">Unrealized Net: +0.00 ₹ | 1$ = ₹92.96</div>
+  </div>
+  <div class="card" style="border-color:#38bdf844">
+    <div class="meta">WALLET & TRADE ALLOCATION</div>
+    <div style="font-size:13px;font-weight:800;color:#f59e0b;margin:4px 0">In Trades: ₹0.00</div>
+    <div style="font-size:13px;font-weight:800;color:#00ff9d;margin:4px 0">Free Wallet: ₹100,000.00</div>
+    <div class="meta">Leverage: 5x Isolated | Slots: 0/3</div>
+  </div>
+  <div class="card">
+    <div class="meta">DAILY NET P&L (0% TDS)</div>
+    <div class="price" style="color:#00ff9d">+0.00 ₹</div>
+    <div class="meta">BTC: NORMAL | Fees: ₹0.00</div>
+  </div>
+  <div class="card">
+    <div class="meta">WIN RATE / PROFIT FACTOR</div>
+    <div class="price">0% / 0.00x</div>
+    <div class="meta">AI Gate: &ge;84% | <span id="ws-st" style="color:#00ff9d">LTE Racing...</span></div>
+  </div>
 </div>
 
-<div class="sec">LIVE SPECTER CANDLESTICK CHART (TAP COIN TO SWITCH)</div>
+<div class="sec">LIVE QUANTUM CANDLESTICK CHART (TAP COIN TO SWITCH)</div>
 <div class="card" style="padding:10px;margin-bottom:14px">
   <div class="pill-bar" id="chart-pills">
     <button class="pill active" onclick="loadTVChart('BTC',this)">BTC/INR</button>
@@ -56,88 +74,72 @@ th{color:#38bdf8;background:#040912}
     <button class="pill" onclick="loadTVChart('XRP',this)">XRP/INR</button>
     <button class="pill" onclick="loadTVChart('BNB',this)">BNB/INR</button>
     <button class="pill" onclick="loadTVChart('TRX',this)">TRX/INR</button>
-    <button class="pill" onclick="loadTVChart('DOGE',this)">DOGE/INR</button>
-    <button class="pill" onclick="loadTVChart('LINK',this)">LINK/INR</button>
   </div>
   <div id="tv-box" style="height:290px;width:100%;border-radius:8px;overflow:hidden"></div>
 </div>
 
-<div class="sec">LIVE OPEN POSITIONS (1-SECOND WICK-SHIELD + ZERO-LOSS LOCK)</div>
-<div class="grid"><div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px">SPECTER WICK-SHIELD ACTIVE — Scanning Top-8 Pairs for A+ Setups (ADX &ge; 24, RSI 38–62, Vol &ge; 0.20x)...</div></div>
+<div class="sec">ACTIVE TRADES (MARGIN, 5x LEVERAGE, SL RISK & TP PROFIT)</div>
+<div class="grid"><div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px">QUANTUM PRO 5x SNIPER ACTIVE — Scanning Tier-1 Pairs (BTC, ETH, SOL, XRP, BNB, TRX) for &ge;84% A+ Setups...</div></div>
 
 <div class="sec">MULTI-TIMEFRAME REGIME MATRIX (TAP ROW FOR CHART)</div>
-<table style="margin-bottom:14px"><thead><tr><th>Coin</th><th>15m</th><th>1H</th><th>4H</th><th>RSI</th><th>10s Sniper Radar</th></tr></thead><tbody><tr onclick="loadTVChart('BTC')" style='cursor:pointer'><td><b>BTC</b></td><td style='color:#00ff9d;font-weight:700'>BULL</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>56</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('ETH')" style='cursor:pointer'><td><b>ETH</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>55</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('BNB')" style='cursor:pointer'><td><b>BNB</b></td><td style='color:#00ff9d;font-weight:700'>BULL</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>56</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('XRP')" style='cursor:pointer'><td><b>XRP</b></td><td style='color:#00ff9d;font-weight:700'>BULL</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>58</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('SOL')" style='cursor:pointer'><td><b>SOL</b></td><td style='color:#00ff9d;font-weight:700'>BULL</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>56</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('TRX')" style='cursor:pointer'><td><b>TRX</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>66</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('DOGE')" style='cursor:pointer'><td><b>DOGE</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>53</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr><tr onclick="loadTVChart('LINK')" style='cursor:pointer'><td><b>LINK</b></td><td style='color:#00ff9d;font-weight:700'>BULL</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>57</td><td style='color:#38bdf8'>STREAK SHIELD 2H</td></tr></tbody></table>
+<table style="margin-bottom:14px"><thead><tr><th>Coin</th><th>15m</th><th>1H</th><th>4H</th><th>RSI</th><th>Quantum Radar</th></tr></thead><tbody><tr onclick="loadTVChart('BTC')" style='cursor:pointer'><td><b>BTC</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>55</td><td style='color:#38bdf8'>LOW VOL (0.0x)</td></tr><tr onclick="loadTVChart('ETH')" style='cursor:pointer'><td><b>ETH</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>56</td><td style='color:#38bdf8'>LOW VOL (0.0x)</td></tr><tr onclick="loadTVChart('SOL')" style='cursor:pointer'><td><b>SOL</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>58</td><td style='color:#38bdf8'>LOW VOL (0.0x)</td></tr><tr onclick="loadTVChart('XRP')" style='cursor:pointer'><td><b>XRP</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>60</td><td style='color:#38bdf8'>NO CHASE (RSI 60)</td></tr><tr onclick="loadTVChart('BNB')" style='cursor:pointer'><td><b>BNB</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>56</td><td style='color:#38bdf8'>LOW VOL (0.0x)</td></tr><tr onclick="loadTVChart('TRX')" style='cursor:pointer'><td><b>TRX</b></td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td style='color:#ff4d6d;font-weight:700'>BEAR</td><td>61</td><td style='color:#38bdf8'>NO CHASE (RSI 61)</td></tr></tbody></table>
 
 <div class="sec">24x7 REAL-TIME INR LIVE TICKER STREAM</div>
 <div class="grid">
             <div class="card" onclick="loadTVChart('BTC')" style="cursor:pointer">
                 <div class="row"><b>BTC/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="BTC">₹4,042,028.94</div>
-                <div class="meta">RSI: 55.7 | ADX: 58.3 | Vol: 0.0x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bullish Reclaim</div>
-                <div class="badge">STREAK SHIELD 2H</div>
+                <div class="price live-px" data-sym="BTC">₹4,021,665.98</div>
+                <div class="meta">RSI: 55.1 | ADX: 53.6 | Vol: 0.0x</div>
+                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+                <div class="badge">LOW VOL (0.0x)</div>
             </div>
             <div class="card" onclick="loadTVChart('ETH')" style="cursor:pointer">
                 <div class="row"><b>ETH/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="ETH">₹123,317.94</div>
-                <div class="meta">RSI: 54.5 | ADX: 65.3 | Vol: 0.0x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA Trend Continuation</div>
-                <div class="badge">STREAK SHIELD 2H</div>
-            </div>
-            <div class="card" onclick="loadTVChart('BNB')" style="cursor:pointer">
-                <div class="row"><b>BNB/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="BNB">₹39,489.41</div>
-                <div class="meta">RSI: 55.9 | ADX: 47.9 | Vol: 0.0x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bullish Reclaim</div>
-                <div class="badge">STREAK SHIELD 2H</div>
-            </div>
-            <div class="card" onclick="loadTVChart('XRP')" style="cursor:pointer">
-                <div class="row"><b>XRP/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="XRP">₹67.95</div>
-                <div class="meta">RSI: 58.0 | ADX: 38.9 | Vol: 0.0x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: Lower-High Breakdown</div>
-                <div class="badge">STREAK SHIELD 2H</div>
+                <div class="price live-px" data-sym="ETH">₹122,940.53</div>
+                <div class="meta">RSI: 55.6 | ADX: 61.3 | Vol: 0.0x</div>
+                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+                <div class="badge">LOW VOL (0.0x)</div>
             </div>
             <div class="card" onclick="loadTVChart('SOL')" style="cursor:pointer">
                 <div class="row"><b>SOL/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="SOL">₹5,220.63</div>
-                <div class="meta">RSI: 56.3 | ADX: 62.8 | Vol: 0.0x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA Trend Continuation</div>
-                <div class="badge">STREAK SHIELD 2H</div>
+                <div class="price live-px" data-sym="SOL">₹5,186.24</div>
+                <div class="meta">RSI: 57.8 | ADX: 59.0 | Vol: 0.0x</div>
+                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+                <div class="badge">LOW VOL (0.0x)</div>
+            </div>
+            <div class="card" onclick="loadTVChart('XRP')" style="cursor:pointer">
+                <div class="row"><b>XRP/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
+                <div class="price live-px" data-sym="XRP">₹67.72</div>
+                <div class="meta">RSI: 59.9 | ADX: 34.8 | Vol: 0.1x</div>
+                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+                <div class="badge">NO CHASE (RSI 60)</div>
+            </div>
+            <div class="card" onclick="loadTVChart('BNB')" style="cursor:pointer">
+                <div class="row"><b>BNB/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
+                <div class="price live-px" data-sym="BNB">₹39,291.40</div>
+                <div class="meta">RSI: 56.0 | ADX: 44.7 | Vol: 0.0x</div>
+                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bearish Rejection</div>
+                <div class="badge">LOW VOL (0.0x)</div>
             </div>
             <div class="card" onclick="loadTVChart('TRX')" style="cursor:pointer">
                 <div class="row"><b>TRX/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="TRX">₹23.81</div>
-                <div class="meta">RSI: 66.0 | ADX: 89.9 | Vol: 0.1x</div>
+                <div class="price live-px" data-sym="TRX">₹23.79</div>
+                <div class="meta">RSI: 61.1 | ADX: 85.6 | Vol: 0.0x</div>
                 <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: Lower-High Breakdown</div>
-                <div class="badge">STREAK SHIELD 2H</div>
-            </div>
-            <div class="card" onclick="loadTVChart('DOGE')" style="cursor:pointer">
-                <div class="row"><b>DOGE/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="DOGE">₹4.06</div>
-                <div class="meta">RSI: 53.4 | ADX: 65.3 | Vol: 0.1x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA Trend Continuation</div>
-                <div class="badge">STREAK SHIELD 2H</div>
-            </div>
-            <div class="card" onclick="loadTVChart('LINK')" style="cursor:pointer">
-                <div class="row"><b>LINK/INR</b><span style="color:#ff4d6d;font-size:11px;font-weight:700">BEARISH</span></div>
-                <div class="price live-px" data-sym="LINK">₹672.47</div>
-                <div class="meta">RSI: 56.7 | ADX: 56.1 | Vol: 0.0x</div>
-                <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">Pattern: EMA21 Bullish Reclaim</div>
-                <div class="badge">STREAK SHIELD 2H</div>
+                <div class="badge">NO CHASE (RSI 61)</div>
             </div></div>
 
 <div class="sec">LIVE GLOBAL CRYPTO NEWS WIRE (AI SENTIMENT FILTER)</div>
 <div class="card" id="news-container" style="font-size:11px;line-height:1.5;margin-bottom:14px"><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Here’s what happened in crypto today</a></div><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/binance-announces-post-quantum-upgrade-for-blockchain-security?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Binance announces post-quantum upgrade for blockchain security</a></div><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/bronx-man-charged-with-6m-crypto-theft-in-coinbase-impersonation-fraud?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Bronx man charged with $6M crypto theft in Coinbase impersonation fraud</a></div><div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="https://cointelegraph.com/news/trump-media-transfers-25m-to-cover-margin-call-on-bitcoin-backed-loan-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound" target="_blank" style="color:#e2e8f0;text-decoration:none">Trump Media transfers $25M to cover margin call on Bitcoin-backed loan: Report</a></div></div>
 
 <div class="sec">SAIF'S AI BOT — EXECUTION & PROFIT LEDGER</div>
-<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action & Chart Rationale</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody><tr><td>2026-12-05 23:30:30</td><td><b>LINK/INR</b></td><td>EXIT SHORT<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>ATR Stop-Loss protected capital</div></td><td>₹675.61</td><td style='color:#94a3b8'>-₹10.23</td><td style='color:#ff4d6d;font-weight:700'>-501.02 ₹</td></tr><tr><td>2026-12-05 23:30:30</td><td><b>DOGE/INR</b></td><td>EXIT SHORT<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>ATR Stop-Loss protected capital</div></td><td>₹4.12</td><td style='color:#94a3b8'>-₹10.27</td><td style='color:#ff4d6d;font-weight:700'>-601.16 ₹</td></tr><tr><td>2026-12-05 22:44:03</td><td><b>LINK/INR</b></td><td>OPEN SHORT (85%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>EMA21 Bearish Rejection | EMA21 bearish rejection with strong trend | News: Crypto market news mixed and negative</div></td><td>₹662.65</td><td style='color:#94a3b8'>-₹10.03</td><td style='color:#ff4d6d;font-weight:700'>-10.03 ₹</td></tr><tr><td>2026-12-05 22:44:03</td><td><b>DOGE/INR</b></td><td>OPEN SHORT (85%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>EMA Trend Continuation | 4H and 1H bearish trend continuation. | News: Crypto market pressured by macro uncertainty.</div></td><td>₹4.02</td><td style='color:#94a3b8'>-₹10.03</td><td style='color:#ff4d6d;font-weight:700'>-10.03 ₹</td></tr><tr><td>2026-12-05 22:44:03</td><td><b>TRX/INR</b></td><td>TIME EXIT<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>Zero-Loss Trailing Lock banked profit</div></td><td>₹23.78</td><td style='color:#94a3b8'>-₹9.94</td><td style='color:#00ff9d;font-weight:700'>+89.20 ₹</td></tr><tr><td>2026-12-05 22:44:03</td><td><b>BTC/INR</b></td><td>EXIT SHORT<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>Zero-Loss Trailing Lock banked profit</div></td><td>₹3,952,937.53</td><td style='color:#94a3b8'>-₹1.58</td><td style='color:#00ff9d;font-weight:700'>+42.33 ₹</td></tr><tr><td>2026-12-05 21:48:59</td><td><b>BTC/INR</b></td><td>TP2 BOOKED SHORT (+1.90%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>84% profit banked; runner trailing</div></td><td>₹3,917,567.03</td><td style='color:#94a3b8'>-₹2.35</td><td style='color:#00ff9d;font-weight:700'>+116.50 ₹</td></tr><tr><td>2026-12-05 21:48:59</td><td><b>BTC/INR</b></td><td>TP1 BOOKED SHORT (+0.95%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>60% profit banked; SL locked at +0.45%</div></td><td>₹3,917,567.03</td><td style='color:#94a3b8'>-₹5.87</td><td style='color:#00ff9d;font-weight:700'>+291.24 ₹</td></tr><tr><td>2026-12-05 20:08:23</td><td><b>BTC/INR</b></td><td>OPEN SHORT (85%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>EMA21 Bearish Rejection | EMA21 bearish rejection with high ADX | News: Negative news and margin call pressure</div></td><td>₹3,996,903.47</td><td style='color:#94a3b8'>-₹9.98</td><td style='color:#ff4d6d;font-weight:700'>-9.98 ₹</td></tr><tr><td>2026-12-05 18:28:47</td><td><b>TRX/INR</b></td><td>OPEN SHORT (88%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>EMA Trend Continuation | Bearish trend with strong ADX continuation. | News: Crypto market dumps on fraud news.</div></td><td>₹23.88</td><td style='color:#94a3b8'>-₹9.98</td><td style='color:#ff4d6d;font-weight:700'>-9.98 ₹</td></tr><tr><td>2026-12-05 16:16:50</td><td><b>TRX/INR</b></td><td>EXIT SHORT<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>ATR Stop-Loss protected capital</div></td><td>₹24.15</td><td style='color:#94a3b8'>-₹10.00</td><td style='color:#ff4d6d;font-weight:700'>-8.71 ₹</td></tr><tr><td>2026-12-05 16:16:50</td><td><b>ETH/INR</b></td><td>EXIT SHORT<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>ATR Stop-Loss protected capital</div></td><td>₹131,104.36</td><td style='color:#94a3b8'>-₹10.07</td><td style='color:#ff4d6d;font-weight:700'>-172.62 ₹</td></tr><tr><td>2026-12-05 12:44:17</td><td><b>TRX/INR</b></td><td>OPEN SHORT (85%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>Higher-Low Breakout | Bearish 4H and 1H rejection at EMA21 | News: Negative macro regulatory and market sentiment</div></td><td>₹24.15</td><td style='color:#94a3b8'>-₹10.00</td><td style='color:#ff4d6d;font-weight:700'>-10.00 ₹</td></tr><tr><td>2026-12-05 12:44:17</td><td><b>ETH/INR</b></td><td>OPEN SHORT (85%)<div style='font-size:9.5px;color:#94a3b8;margin-top:2px'>EMA21 Bearish Rejection | 4H and 1H bearish rejection at EMA21 | News: Negative regulatory and market sentiment updates</div></td><td>₹130,257.40</td><td style='color:#94a3b8'>-₹10.00</td><td style='color:#ff4d6d;font-weight:700'>-10.00 ₹</td></tr></tbody></table>
-<div class="footer">SAIF'S APEXQUANT v10.4 LTE-SHIELD • MULTI-EXCHANGE REAL-TIME ENGINE</div>
+<table><thead><tr><th>Time (IST)</th><th>Pair & Lev</th><th>Action & Chart Rationale</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody><tr><td colspan='6' style='text-align:center;color:#64748b'>Fresh ₹1,00,000 Wallet Ready — Awaiting High-Conviction A+ Trade...</td></tr></tbody></table>
+<div class="footer">SAIF'S APEXQUANT v11.0 QUANTUM PRO • 5x ISOLATED • MULTI-EXCHANGE LTE ENGINE</div>
 
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
 const FX = 92.95999908447266;
-const BASE_CAP = 99195.72646424538;
+const BASE_CAP = 100000.0;
 const prevPrices = {};
 const latchedStops = {};
 
@@ -186,6 +188,7 @@ function applyTick(sym, usdPrice){
   document.querySelectorAll('.active-pos').forEach(card => {
     const s = card.dataset.sym, side = card.dataset.side;
     const entry = parseFloat(card.dataset.entry), qty = parseFloat(card.dataset.qty);
+    const margin = parseFloat(card.dataset.margin) || 1;
     const sl = parseFloat(card.dataset.sl), tp1 = parseFloat(card.dataset.tp1);
     let cur = prevPrices[s];
     if(cur){
@@ -197,7 +200,7 @@ function applyTick(sym, usdPrice){
       const gross = side === 'LONG' ? (effPrice - entry)*qty : (entry - effPrice)*qty;
       const fees = effPrice * qty * 0.0004;
       const net = gross - fees;
-      const pct = side === 'LONG' ? ((effPrice - entry)/entry)*100 : ((entry - effPrice)/entry)*100;
+      const roe = (net / margin) * 100;
       totUnrl += net;
 
       const pnlEl = card.querySelector('.pos-pnl');
@@ -206,10 +209,10 @@ function applyTick(sym, usdPrice){
         badgeEl.innerText = net >= 0 ? '✅ PROFIT LOCKED' : '🛡️ SL TRIGGERED';
         badgeEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
       } else if((side === 'LONG' && cur >= tp1) || (side === 'SHORT' && cur <= tp1)){
-        badgeEl.innerText = '🎯 TP1 HIT (+0.95%)';
+        badgeEl.innerText = '🎯 TP1 HIT (+0.85%)';
         badgeEl.style.color = '#00ff9d';
       }
-      pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+      pnlEl.innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ₹ (' + (roe >= 0 ? '+' : '') + roe.toFixed(1) + '% ROE)';
       pnlEl.style.color = net >= 0 ? '#00ff9d' : '#ff4d6d';
     }
   });
@@ -217,8 +220,8 @@ function applyTick(sym, usdPrice){
     const eq = BASE_CAP + totUnrl;
     const roi = ((eq - 100000)/100000)*100;
     document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
-    document.getElementById('roi-lbl').innerText = "SAIF'S SPECTER EQUITY (" + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
-    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | LTE 1s Feed';
+    document.getElementById('roi-lbl').innerText = "TOTAL PORTFOLIO EQUITY (" + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
+    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | LTE 1s Live';
   }
 }
 
@@ -232,7 +235,7 @@ async function fetchCoinbase(sym){
 }
 
 async function fetchKraken(sym){
-  const pairMap = {BTC:'XBTUSD',ETH:'ETHUSD',SOL:'SOLUSD',XRP:'XRPUSD',TRX:'TRXUSD',DOGE:'XDGUSD',LINK:'LINKUSD'};
+  const pairMap = {BTC:'XBTUSD',ETH:'ETHUSD',SOL:'SOLUSD',XRP:'XRPUSD',TRX:'TRXUSD'};
   if(!pairMap[sym]) throw new Error('kr');
   const c = new AbortController();
   setTimeout(()=>c.abort(), 2200);
@@ -253,7 +256,7 @@ async function fetchKuCoin(sym){
 }
 
 async function pollEverySecond(){
-  const syms = ["BTC","ETH","BNB","XRP","SOL","TRX","DOGE","LINK"];
+  const syms = ["BTC","ETH","SOL","XRP","BNB","TRX"];
   let ok = false;
   await Promise.all(syms.map(async (s) => {
     try{
