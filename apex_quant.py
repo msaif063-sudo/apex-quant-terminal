@@ -82,8 +82,8 @@ def load_state():
         try:
             with open(STATE_FILE, "r") as f:
                 data = json.load(f)
-                if data.get("version") in ("v10_1_15sec_sniper", "v10_2_specter_live", "v10_3_wick_shield"):
-                    data["version"] = "v10_3_wick_shield"
+                if data.get("version") in ("v10_1_15sec_sniper", "v10_2_specter_live", "v10_3_wick_shield", "v10_4_lte_shield"):
+                    data["version"] = "v10_4_lte_shield"
                     return data
         except Exception:
             pass
@@ -93,7 +93,7 @@ def load_state():
         except Exception:
             pass
     return {
-        "version": "v10_3_wick_shield",
+        "version": "v10_4_lte_shield",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -589,7 +589,7 @@ def main():
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="apple-mobile-web-app-title" content="Saif Specter">
-<title>SAIF'S APEXQUANT // v10.3 WICK-SHIELD</title>
+<title>SAIF'S APEXQUANT // v10.4 LTE-SHIELD</title>
 <style>
 body{{background:#03060c;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:14px}}
 .header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0f293a;padding-bottom:12px;margin-bottom:14px}}
@@ -617,8 +617,8 @@ th{{color:#38bdf8;background:#040912}}
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v10.3</div>
-    <div class="subtitle">WICK-SHIELD +0.95% TP1 • 1s LIVE • 0.04% FEE</div>
+    <div class="title">SAIF'S APEXQUANT // v10.4</div>
+    <div class="subtitle">LTE-SHIELD +0.95% TP1 • 1s LIVE • 0.04% FEE</div>
   </div>
   <div class="right-hdr">
     <div class="clock" id="clk">{now_ist.strftime('%H:%M:%S IST')}</div>
@@ -630,7 +630,7 @@ th{{color:#38bdf8;background:#040912}}
   <div class="card" style="border-color:#00ff9d44"><div class="meta" id="roi-lbl">SAIF'S SPECTER EQUITY ({net_roi:+.2f}%)</div><div class="price" id="live-eq" style="color:#00ff9d">{fmt_inr(equity)}</div>{spark_svg}<div class="meta" id="unrl-lbl">Unrealized Net: {unrealized_net_inr:+.2f} ₹ | 1$ = ₹{usd_inr:.2f}</div></div>
   <div class="card"><div class="meta">DAILY NET P&L (0% TDS)</div><div class="price" style="color:{'#00ff9d' if state['daily_pnl']>=0 else '#ff4d6d'}">{state['daily_pnl']:+.2f} ₹</div><div class="meta">BTC: {btc_regime} | Breaker: -2.5%</div></div>
   <div class="card"><div class="meta">COINDCX PRO FEES (0.04%)</div><div class="price" style="color:#38bdf8">₹{state['total_fees_paid']:,.2f}</div><div class="meta">0.04% Flat Fee | TDS: ₹0.00</div></div>
-  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Slots: {len(state['positions'])}/4 | <span id="ws-st" style="color:#00ff9d">1s Live Feed</span></div></div>
+  <div class="card"><div class="meta">WIN RATE / PROFIT FACTOR</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Slots: {len(state['positions'])}/4 | <span id="ws-st" style="color:#00ff9d">LTE Racing...</span></div></div>
 </div>
 
 <div class="sec">LIVE SPECTER CANDLESTICK CHART (TAP COIN TO SWITCH)</div>
@@ -662,7 +662,7 @@ th{{color:#38bdf8;background:#040912}}
 
 <div class="sec">SAIF'S AI BOT — EXECUTION & PROFIT LEDGER</div>
 <table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action & Chart Rationale</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody>{rows_html}</tbody></table>
-<div class="footer">SAIF'S APEXQUANT v10.3 WICK-SHIELD • 1-SECOND REAL-TIME ENGINE</div>
+<div class="footer">SAIF'S APEXQUANT v10.4 LTE-SHIELD • MULTI-EXCHANGE REAL-TIME ENGINE</div>
 
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -682,7 +682,7 @@ function loadTVChart(sym, btn){{
   if(window.TradingView){{
     new TradingView.widget({{
       "autosize": true,
-      "symbol": "BINANCE:" + sym + "USDT",
+      "symbol": "COINBASE:" + sym + "USD",
       "interval": "15",
       "timezone": "Asia/Kolkata",
       "theme": "dark",
@@ -748,44 +748,64 @@ function applyTick(sym, usdPrice){{
     const roi = ((eq - 100000)/100000)*100;
     document.getElementById('live-eq').innerText = '₹' + eq.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}});
     document.getElementById('roi-lbl').innerText = "SAIF'S SPECTER EQUITY (" + (roi>=0?'+':'') + roi.toFixed(2) + '%)';
-    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | Live 1s Feed';
+    document.getElementById('unrl-lbl').innerText = 'Unrealized Net: ' + (totUnrl>=0?'+':'') + totUnrl.toFixed(2) + ' ₹ | LTE 1s Feed';
   }}
 }}
 
+async function fetchCoinbase(sym){{
+  const c = new AbortController();
+  setTimeout(()=>c.abort(), 2200);
+  const r = await fetch('https://api.coinbase.com/v2/prices/' + sym + '-USD/spot', {{signal: c.signal, cache: 'no-store'}});
+  const j = await r.json();
+  if(j && j.data && j.data.amount) return parseFloat(j.data.amount);
+  throw new Error('cb');
+}}
+
+async function fetchKraken(sym){{
+  const pairMap = {{BTC:'XBTUSD',ETH:'ETHUSD',SOL:'SOLUSD',XRP:'XRPUSD',TRX:'TRXUSD',DOGE:'XDGUSD',LINK:'LINKUSD'}};
+  if(!pairMap[sym]) throw new Error('kr');
+  const c = new AbortController();
+  setTimeout(()=>c.abort(), 2200);
+  const r = await fetch('https://api.kraken.com/0/public/Ticker?pair=' + pairMap[sym], {{signal: c.signal, cache: 'no-store'}});
+  const j = await r.json();
+  const k = Object.keys(j.result || {{}})[0];
+  if(k && j.result[k].c) return parseFloat(j.result[k].c[0]);
+  throw new Error('kr');
+}}
+
+async function fetchKuCoin(sym){{
+  const c = new AbortController();
+  setTimeout(()=>c.abort(), 2200);
+  const r = await fetch('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=' + sym + '-USDT', {{signal: c.signal, cache: 'no-store'}});
+  const j = await r.json();
+  if(j && j.data && j.data.price) return parseFloat(j.data.price);
+  throw new Error('kc');
+}}
+
 async function pollEverySecond(){{
-  try{{
-    const syms = encodeURIComponent('["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","LINKUSDT"]');
-    const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=' + syms);
-    const arr = await r.json();
-    if(Array.isArray(arr)){{
-      arr.forEach(x => {{
-        const s = x.symbol.replace('USDT','');
-        applyTick(s, parseFloat(x.price));
-      }});
-      document.getElementById('ws-st').innerText = '1s Live Feed • ' + new Date().getSeconds() + 's';
-    }}
-  }}catch(e){{
+  const syms = ["BTC","ETH","BNB","XRP","SOL","TRX","DOGE","LINK"];
+  let ok = false;
+  await Promise.all(syms.map(async (s) => {{
     try{{
-      const r2 = await fetch('https://min-api.cryptocompare.com/data/pricemulti?fsyms=BTC,ETH,BNB,XRP,SOL,TRX,DOGE,LINK&tsyms=USD');
-      const j2 = await r2.json();
-      Object.keys(j2).forEach(s => {{
-        if(j2[s] && j2[s].USD) applyTick(s, parseFloat(j2[s].USD));
-      }});
-      document.getElementById('ws-st').innerText = 'Live Stream • ' + new Date().getSeconds() + 's';
-    }}catch(e2){{}}
+      const px = await Promise.any([fetchCoinbase(s), fetchKraken(s), fetchKuCoin(s)]);
+      if(px > 0){{ applyTick(s, px); ok = true; }}
+    }}catch(e){{}}
+  }}));
+  if(ok){{
+    document.getElementById('ws-st').innerText = 'LTE Live • ' + new Date().getSeconds() + 's';
   }}
 }}
-setInterval(pollEverySecond, 1000);
+setInterval(pollEverySecond, 1500);
 pollEverySecond();
 
 async function refreshLiveNews(){{
   try{{
-    const r = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
+    const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss');
     const j = await r.json();
-    if(j && j.Data && j.Data.length > 0){{
+    if(j && j.items && j.items.length > 0){{
       const box = document.getElementById('news-container');
-      box.innerHTML = j.Data.slice(0, 6).map(n =>
-        `<div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[${{n.source_info.name}}]</span> <a href="${{n.url}}" target="_blank" style="color:#e2e8f0;text-decoration:none">${{n.title}}</a></div>`
+      box.innerHTML = j.items.slice(0, 6).map(n =>
+        `<div style="padding:7px 0;border-bottom:1px solid #1e293b"><span style="color:#38bdf8;font-weight:700">[CoinTelegraph]</span> <a href="${{n.link}}" target="_blank" style="color:#e2e8f0;text-decoration:none">${{n.title}}</a></div>`
       ).join('');
     }}
   }}catch(e){{}}
@@ -797,7 +817,7 @@ setTimeout(()=>window.location.href=window.location.pathname+'?t='+Date.now(), 6
 </body></html>"""
         with open("index.html", "w") as f:
             f.write(html)
-        print(f"[Cycle {cycle+1}/6] Saif's ApexQuant v10.3 Wick-Shield Updated at {now_ist.strftime('%H:%M:%S IST')}")
+        print(f"[Cycle {cycle+1}/6] Saif's ApexQuant v10.4 LTE-Shield Updated at {now_ist.strftime('%H:%M:%S IST')}")
         if cycle < 5:
             time.sleep(10)
 
