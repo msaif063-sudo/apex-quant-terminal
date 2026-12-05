@@ -11,3 +11,5 @@ time,pair,side,price,fees,pnl,why
 2026-12-05 22:44:03,TRX/INR,TIME EXIT,23.78,9.94,89.2,Zero-Loss Trailing Lock banked profit
 2026-12-05 22:44:03,DOGE/INR,OPEN SHORT (85%),4.02,10.03,-10.03,EMA Trend Continuation | 4H and 1H bearish trend continuation. | News: Crypto market pressured by macro uncertainty.
 2026-12-05 22:44:03,LINK/INR,OPEN SHORT (85%),662.65,10.03,-10.03,EMA21 Bearish Rejection | EMA21 bearish rejection with strong trend | News: Crypto market news mixed and negative
+2026-12-05 23:30:30,DOGE/INR,EXIT SHORT,4.12,10.27,-601.16,ATR Stop-Loss protected capital
+2026-12-05 23:30:30,LINK/INR,EXIT SHORT,675.61,10.23,-501.02,ATR Stop-Loss protected capital
