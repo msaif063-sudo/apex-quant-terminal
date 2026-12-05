@@ -1,20 +1,9 @@
 {
   "version": "v7_1_unified",
   "currency": "INR",
-  "capital": 98843.40669797282,
+  "capital": 98627.46859518546,
   "peak_equity": 100318.54916414851,
   "positions": {
-    "SOL-USD": {
-      "side": "SHORT",
-      "entry": 5224.816285000001,
-      "peak": 5110.0,
-      "qty": 4.770072025604245,
-      "sl": 5193.467387290001,
-      "tp1": false,
-      "tp2": false,
-      "opened_ts": 1796425613.9218905,
-      "reason": "Strong downtrend with BTC dump"
-    },
     "BTC-USD": {
       "side": "SHORT",
       "entry": 4020131.9285000004,
@@ -27,16 +16,17 @@
       "reason": "Severe downtrend matches short rules."
     }
   },
-  "daily_pnl": -1156.5933020271682,
+  "daily_pnl": -1372.5314048145274,
   "last_day": "2026-12-05",
   "cooldown": {
-    "XRP-USD": 1796435618.0733492
+    "XRP-USD": 1796435618.0733492,
+    "SOL-USD": 1796448230.67484
   },
   "wins": 1,
-  "total_trades": 2,
+  "total_trades": 3,
   "gross_profit": 213.05683082460015,
-  "gross_loss": 446.2321241452291,
-  "total_fees_gst": 235.7261458043782,
+  "gross_loss": 662.1702269325883,
+  "total_fees_gst": 294.9137669410738,
   "total_tds_deducted": 747.1019487916984,
   "equity_history": [
     100000.0,
@@ -45,8 +35,9 @@
     99382.57,
     98136.72,
     99321.35,
-    98607.97
+    98607.97,
+    97863.94
   ],
-  "loss_streak": 1,
-  "global_pause_until": 0
+  "loss_streak": 2,
+  "global_pause_until": 1796453630.67484
 }
