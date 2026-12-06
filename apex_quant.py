@@ -17,7 +17,7 @@ PAIRS = ["BTC-USD", "ETH-USD", "SOL-USD", "TRX-USD", "XRP-USD", "BNB-USD"]
 STATE_FILE = "apex_state.json"
 CSV_FILE = "apex_trades.csv"
 ACTIONS_DIR = "actions"
-VERSION = "v19_0_inr_realtime"
+VERSION = "v19_1_inr_realtime"
 
 LEVERAGE = 5.0
 EFFECTIVE_FEE = 0.0004
@@ -437,7 +437,7 @@ def main():
     print(f"ApexQuant {VERSION} updated. capital={state['capital']:.2f} open={len(state['positions'])}")
 
 
-HTML_TEMPLATE = '''<!DOCTYPE html>
+HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>SAIF APEXQUANT // __VERSION__</title>
@@ -622,7 +622,7 @@ function pushStateToGitHub(commitMsg, csvLine) {
       let sha = undefined;
       if (gRes.ok) { const gData = await gRes.json(); sha = gData.sha; }
       const statePayload = {
-        version: "v19_0_inr_realtime", currency: "INR", capital: STATE.capital, peak_equity: STATE.capital,
+        version: "v19_1_inr_realtime", currency: "INR", capital: STATE.capital, peak_equity: STATE.capital,
         positions: STATE.positions, daily_pnl: STATE.daily_pnl, last_day: new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"}),
         cooldown: {}, wins: STATE.wins, total_trades: STATE.total_trades,
         gross_profit: STATE.gross_profit || 0, gross_loss: STATE.gross_loss || 0,
@@ -757,7 +757,7 @@ function executeFullClose(key, curPrice, tag) {
 }
 
 function manualCloseTrade(e, key) {
-  e.stopPropagation();
+  if (e) e.stopPropagation();
   const p = STATE.positions[key];
   if (!p) return;
   const sym = p.sym || key.replace("-USD", "");
@@ -797,7 +797,8 @@ function openTradeModal(key) {
   const rSL = calcTargetPnL(p.sl), rCur = calcTargetPnL(cur);
   const slIsProfit = rSL.net >= 0;
 
-  document.getElementById("modal-content").innerHTML =
+  const box = document.getElementById("modal-content");
+  box.innerHTML =
     '<div class="m-hdr"><div><b style="font-size:14px;color:#fff">' + sym + '/INR</b> <span style="color:' + (side === "LONG" ? "#00ff9d" : "#f59e0b") + ';font-size:11px;font-weight:800">' + side + ' 5X</span></div><button class="m-close" onclick="closeModal()">✕</button></div>' +
     '<div class="m-row"><span>Entry Price:</span><b>' + fmtINR(p.entry) + '</b></div>' +
     '<div class="m-row"><span>Live Market Price:</span><b style="color:#38bdf8">' + fmtINR(cur) + '</b></div>' +
@@ -807,8 +808,15 @@ function openTradeModal(key) {
     '<div class="m-row" style="border-color:#00ff9d66"><div><b>TP2 (+10.0% ROE)</b> ' + (p.tp2_done ? '✅' : '') + '<div style="font-size:9px;color:#94a3b8">' + fmtINR(tp2) + ' • SL moves to TP1</div></div><b style="color:#00ff9d">+₹' + r2.net.toFixed(2) + '</b></div>' +
     '<div class="m-row" style="border-color:#00ff9d99"><div><b>TP3 (+18.0% ROE)</b><div style="font-size:9px;color:#94a3b8">' + fmtINR(tp3) + ' • Full Target Exit</div></div><b style="color:#00ff9d">+₹' + r3.net.toFixed(2) + '</b></div>' +
     '<div style="font-size:10px;color:' + (slIsProfit?'#00ff9d':'#ff4d6d') + ';font-weight:800;margin:8px 0 4px">STOP LOSS PROTECTION</div>' +
-    '<div class="m-row" style="border-color:' + (slIsProfit?'#00ff9d55':'#ff4d6d66') + '"><div><b>' + (slIsProfit ? 'LOCKED PROFIT SL 🔒' : 'STOP LOSS') + '</b><div style="font-size:9px;color:#94a3b8">' + fmtINR(p.sl) + '</div></div><b style="color:' + (slIsProfit?'#00ff9d':'#ff4d6d') + '">' + (rSL.net>=0?'+':'') + '₹' + rSL.net.toFixed(2) + ' (' + rSL.roe.toFixed(1) + '%)</b></div>' +
-    '<button class="close-btn" style="padding:10px;font-size:11px;margin-top:8px" onclick="manualCloseTrade(event, \'' + key + '\')">CLOSE TRADE NOW (INSTANT)</button>';
+    '<div class="m-row" style="border-color:' + (slIsProfit?'#00ff9d55':'#ff4d6d66') + '"><div><b>' + (slIsProfit ? 'LOCKED PROFIT SL 🔒' : 'STOP LOSS') + '</b><div style="font-size:9px;color:#94a3b8">' + fmtINR(p.sl) + '</div></div><b style="color:' + (slIsProfit?'#00ff9d':'#ff4d6d') + '">' + (rSL.net>=0?'+':'') + '₹' + rSL.net.toFixed(2) + ' (' + rSL.roe.toFixed(1) + '%)</b></div>';
+
+  const btn = document.createElement("button");
+  btn.className = "close-btn";
+  btn.style.cssText = "padding:10px;font-size:11px;margin-top:8px";
+  btn.innerText = "CLOSE TRADE NOW (INSTANT)";
+  btn.onclick = (ev) => manualCloseTrade(ev, key);
+  box.appendChild(btn);
+
   document.getElementById("modal-bg").style.display = "flex";
 }
 function closeModal() { document.getElementById("modal-bg").style.display = "none"; }
@@ -866,17 +874,23 @@ async function pollRest() {
 }
 
 function renderScanner() {
-  document.getElementById("scanner-grid").innerHTML = STATE.cards.map(c => {
+  const sg = document.getElementById("scanner-grid");
+  sg.innerHTML = "";
+  STATE.cards.forEach(c => {
     const bCol = c.bias === "BULL" ? "#00ff9d" : "#ff4d6d";
     const cl = t => t === "BULL" ? "bull-p" : "bear-p";
-    return '<div class="card" onclick="switchChart(\'' + c.sym + '\')">' +
+    const div = document.createElement("div");
+    div.className = "card";
+    div.onclick = () => switchChart(c.sym);
+    div.innerHTML =
       '<div class="row"><b>' + c.label + '</b><span style="color:' + bCol + ';font-size:9.5px;font-weight:900">' + c.bias + '</span></div>' +
       '<div class="price" id="px-' + c.sym + '">' + fmtINR(c.price) + '</div>' +
       '<div class="mtf-bar"><span class="mtf-pill ' + cl(c.t4h) + '">4H:' + c.t4h + '</span><span class="mtf-pill ' + cl(c.t1h) + '">1H:' + c.t1h +
       '</span><span class="mtf-pill ' + cl(c.t15m) + '">15m:' + c.t15m + '</span></div>' +
       '<div class="meta">RSI:' + c.rsi + ' | ADX:' + c.adx + '</div>' +
-      '<div class="badge">' + c.status + '</div></div>';
-  }).join("");
+      '<div class="badge">' + c.status + '</div>';
+    sg.appendChild(div);
+  });
 }
 function setText(id, v) { const e = document.getElementById(id); if (e) e.innerText = v; }
 
@@ -899,25 +913,35 @@ function renderAll() {
   const grid = document.getElementById("active-grid");
   if (sig !== lastSig) {
     lastSig = sig;
+    grid.innerHTML = "";
     if (!keys.length) {
       grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:10.5px">Scanning 4H • 1H • 15m INR setups...</div>';
     } else {
-      grid.innerHTML = keys.map(k => {
+      keys.forEach(k => {
         const p = STATE.positions[k], c = calc[k], sCol = p.side === "LONG" ? "#00ff9d" : "#f59e0b";
         const slLocked = p.side === "LONG" ? p.sl >= p.entry * 1.001 : p.sl <= p.entry * 0.999;
         const lockTag = slLocked ? '<span class="lock-tag">LOCKED 🔒</span>' : "";
         const nextTgt = !p.tp1_done ? ["TP1 (+5%)", p.tp1 || (p.side==="LONG"?p.entry*1.01:p.entry*0.99)]
                       : !p.tp2_done ? ["TP2 (+10%)", p.tp2 || (p.side==="LONG"?p.entry*1.02:p.entry*0.98)]
                       : ["TP3 (+18%)", p.tp3 || (p.side==="LONG"?p.entry*1.036:p.entry*0.964)];
-        return '<div class="card trade-card" onclick="openTradeModal(\'' + k + '\')" style="border-color:' + sCol + '">' +
+        const card = document.createElement("div");
+        card.className = "card trade-card";
+        card.style.borderColor = sCol;
+        card.onclick = () => openTradeModal(k);
+        card.innerHTML =
           '<div class="row"><b>' + c.sym + '/INR ℹ️</b><span style="color:' + sCol + ';font-size:10px;font-weight:800">' + p.side + ' 5x</span></div>' +
           '<div class="price" id="a-pnl-' + k + '">-</div>' +
           '<div class="meta">Live: <b id="a-live-' + k + '">-</b></div>' +
           '<div class="meta">Entry: ' + fmtINR(p.entry) + '</div>' +
           '<div class="meta" style="color:#38bdf8">SL: ' + fmtINR(p.sl) + ' ' + lockTag + '</div>' +
-          '<div class="meta" style="color:#00ff9d">' + nextTgt[0] + ': ' + fmtINR(nextTgt[1]) + '</div>' +
-          '<button class="close-btn" onclick="manualCloseTrade(event, \'' + k + '\')">CLOSE NOW</button></div>';
-      }).join("");
+          '<div class="meta" style="color:#00ff9d">' + nextTgt[0] + ': ' + fmtINR(nextTgt[1]) + '</div>';
+        const btn = document.createElement("button");
+        btn.className = "close-btn";
+        btn.innerText = "CLOSE NOW";
+        btn.onclick = (ev) => manualCloseTrade(ev, k);
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
     }
   }
   keys.forEach(k => {
@@ -957,7 +981,7 @@ setInterval(() => {
   document.getElementById("clk").innerHTML = new Date().toLocaleTimeString("en-IN", {timeZone: "Asia/Kolkata"}) + "<br>IST";
 }, 1000);
 </script>
-</body></html>'''
+</body></html>"""
 
 
 if __name__ == "__main__":
