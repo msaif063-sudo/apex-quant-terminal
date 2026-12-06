@@ -51,12 +51,12 @@ def load_state():
                 for k in list(data.get("positions", {}).keys()):
                     if k not in PAIRS:
                         data["positions"].pop(k, None)
-                data["version"] = "v17_pure_inr_pro"
+                data["version"] = "v17_1_pure_inr_pro"
                 return data
         except Exception:
             pass
     return {
-        "version": "v17_pure_inr_pro",
+        "version": "v17_1_pure_inr_pro",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -408,7 +408,7 @@ def main():
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SAIF'S APEXQUANT // v17.0_pure_inr</title>
+<title>SAIF'S APEXQUANT // v17.1_pure_inr</title>
 <style>
 *{{box-sizing:border-box}}
 body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:12px}}
@@ -450,7 +450,7 @@ th{{color:#94a3b8;background:#070b14}}
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v17.0_inr_pro</div>
+    <div class="title">SAIF'S APEXQUANT // v17.1_inr_pro</div>
     <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR MODE • 0.04% FEE • 0% TDS</span></div>
   </div>
   <div class="hdr-right">
@@ -515,7 +515,7 @@ th{{color:#94a3b8;background:#070b14}}
 <script>
 const BOOT = {boot_payload};
 const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
-const EFF_FEE = 0.0004; // Exact 0.04% CoinDCX Futures Fee
+const EFF_FEE = 0.0004;
 let livePrices = {{}};
 let curSym = "BTC";
 let curTF = "15";
@@ -557,7 +557,6 @@ function fmtINR(v) {{
 
 function reloadTVChart() {{
   document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR (₹) • ${{curTFLabel}}`;
-  // Live INR Formula Symbol on TradingView: BINANCE:{SYM}USDT * FX_IDC:USDINR
   const inrFormula = encodeURIComponent(`BINANCE:${{curSym}}USDT*FX_IDC:USDINR`);
   const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${{inrFormula}}&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
   const frame = document.getElementById("tv-frame");
@@ -836,7 +835,7 @@ setInterval(() => {{
 </body></html>"""
     with open("index.html", "w") as f:
         f.write(html)
-    print("ApexQuant v17.0 Pure INR Chart & LTE Pro Updated Successfully!")
+    print("ApexQuant v17.1 Pure INR Chart & LTE Pro Updated Successfully!")
 
 if __name__ == "__main__":
     main()
