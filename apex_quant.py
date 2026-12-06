@@ -438,6 +438,8 @@ body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemF
 .clock{{font-size:9.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}}
 .sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 10px #00ff9d44}}
 .sync-btn:active{{transform:scale(0.94)}}
+.tok-btn{{background:#0f172a;color:#f59e0b;border:1px solid #f59e0b55;border-radius:8px;padding:6px 7px;font-size:9.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}}
+.tok-btn.ok{{color:#00ff9d;border-color:#00ff9d55}}
 .sec{{font-size:10px;font-weight:800;color:#38bdf8;letter-spacing:0.4px;margin:12px 0 7px;display:flex;justify-content:space-between;align-items:center}}
 .grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}}
 .card{{background:#0b111e;border:1px solid #1e293b;border-radius:11px;padding:9px;min-width:0;overflow:hidden;transition:border-color 0.12s,transform 0.1s;cursor:pointer}}
@@ -463,9 +465,11 @@ body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemF
 table{{width:100%;border-collapse:collapse;background:#0b111e;font-size:9.5px}}
 th,td{{padding:6px 4px;text-align:left;border-bottom:1px solid #1e293b;white-space:nowrap}}
 th{{color:#94a3b8;background:#070b14}}
+#toast{{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#00ff9d;border:1px solid #00ff9d;padding:7px 14px;border-radius:8px;font-size:10.5px;font-weight:800;z-index:999;display:none;box-shadow:0 4px 16px #000000aa}}
 </style>
 </head>
 <body>
+<div id="toast"></div>
 <div class="header">
   <div>
     <div class="title">SAIF'S APEXQUANT // v17.2_inr_pro</div>
@@ -473,6 +477,7 @@ th{{color:#94a3b8;background:#070b14}}
   </div>
   <div class="hdr-right">
     <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p')}<br>IST</div>
+    <button class="tok-btn" id="tok-btn" onclick="configureGitHubToken()"><span>🔑</span><span>CLOUD</span></button>
     <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
   </div>
 </div>
@@ -536,6 +541,9 @@ th{{color:#94a3b8;background:#070b14}}
 const BOOT = {boot_payload};
 const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
 const EFF_FEE = 0.0004;
+const GH_OWNER = "msaif063-sudo";
+const GH_REPO = "apex-quant-terminal";
+
 let livePrices = {{}};
 let curSym = "BTC";
 let curTF = "15";
@@ -544,7 +552,24 @@ let tickCounter = 0;
 let execLock = false;
 
 const STORAGE_KEY = "apex_rt_state_v17";
+const TOKEN_KEY = "apex_gh_pat_v17";
+const CLOSED_IDS_KEY = "apex_manual_closed_v17";
+
 let savedRT = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+let manualClosedMap = JSON.parse(localStorage.getItem(CLOSED_IDS_KEY) || "{{}}");
+
+// Remove from manualClosedMap once backend also closes that exact position
+for (const k of Object.keys(manualClosedMap)) {{
+  if (!BOOT.positions[k] || BOOT.positions[k].opened_ts !== manualClosedMap[k]) {{
+    delete manualClosedMap[k];
+  }}
+}}
+localStorage.setItem(CLOSED_IDS_KEY, JSON.stringify(manualClosedMap));
+
+let initialPositions = JSON.parse(JSON.stringify(BOOT.positions));
+for (const k of Object.keys(manualClosedMap)) {{
+  delete initialPositions[k];
+}}
 
 let rtState = (savedRT && savedRT.sync_ts === BOOT.sync_ts) ? savedRT : {{
   sync_ts: BOOT.sync_ts,
@@ -553,9 +578,49 @@ let rtState = (savedRT && savedRT.sync_ts === BOOT.sync_ts) ? savedRT : {{
   total_fees: BOOT.total_fees,
   wins: BOOT.wins,
   total_trades: BOOT.total_trades,
-  positions: JSON.parse(JSON.stringify(BOOT.positions)),
+  positions: initialPositions,
   closed_logs: []
 }};
+
+// Ensure any previously closed position stays closed even if savedRT existed
+for (const k of Object.keys(manualClosedMap)) {{
+  delete rtState.positions[k];
+}}
+
+function showToast(msg, isErr = false) {{
+  const t = document.getElementById("toast");
+  t.innerText = msg;
+  t.style.color = isErr ? "#ff4d6d" : "#00ff9d";
+  t.style.borderColor = isErr ? "#ff4d6d" : "#00ff9d";
+  t.style.display = "block";
+  setTimeout(() => {{ t.style.display = "none"; }}, 3500);
+}}
+
+function updateTokenBadge() {{
+  const btn = document.getElementById("tok-btn");
+  if (localStorage.getItem(TOKEN_KEY)) {{
+    btn.classList.add("ok");
+    btn.innerHTML = "<span>☁️</span><span>SYNCED</span>";
+  }} else {{
+    btn.classList.remove("ok");
+    btn.innerHTML = "<span>🔑</span><span>CLOUD</span>";
+  }}
+}}
+updateTokenBadge();
+
+function configureGitHubToken() {{
+  const existing = localStorage.getItem(TOKEN_KEY) || "";
+  const val = prompt("Paste GitHub Fine-Grained Token (Contents: Read & Write) for instant cloud close:\\n(Leave blank to clear)", existing);
+  if (val === null) return;
+  if (val.trim() === "") {{
+    localStorage.removeItem(TOKEN_KEY);
+    showToast("Cloud Token Removed", true);
+  }} else {{
+    localStorage.setItem(TOKEN_KEY, val.trim());
+    showToast("Cloud Sync Token Saved!");
+  }}
+  updateTokenBadge();
+}}
 
 function saveRT() {{
   localStorage.setItem(STORAGE_KEY, JSON.stringify(rtState));
@@ -566,6 +631,73 @@ function hardRefreshSystem() {{
   const url = new URL(window.location.href);
   url.searchParams.set("sync", Date.now());
   window.location.href = url.toString();
+}}
+
+async function pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr) {{
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) {{
+    showToast("Closed locally (Set 🔑 CLOUD token for server sync)", true);
+    return;
+  }}
+  showToast(`Syncing ${{pairKey.replace('-USD','')}} close to GitHub...`);
+  try {{
+    const headers = {{
+      "Authorization": `Bearer ${{token}}`,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    }};
+    const stRes = await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_state.json`, {{ headers, cache: "no-store" }});
+    if (!stRes.ok) throw new Error("GitHub Auth/Fetch Failed");
+    const stMeta = await stRes.json();
+    const stObj = JSON.parse(decodeURIComponent(escape(atob(stMeta.content.replace(/\\n/g, "")))));
+
+    if (stObj.positions && stObj.positions[pairKey]) {{
+      delete stObj.positions[pairKey];
+      stObj.capital = (stObj.capital || 100000) + realized;
+      stObj.daily_pnl = (stObj.daily_pnl || 0) + realized;
+      stObj.total_fees = (stObj.total_fees || 0) + fee;
+      stObj.total_trades = (stObj.total_trades || 0) + 1;
+      if (realized > 0) {{
+        stObj.wins = (stObj.wins || 0) + 1;
+        stObj.gross_profit = (stObj.gross_profit || 0) + realized;
+      }} else {{
+        stObj.gross_loss = (stObj.gross_loss || 0) + Math.abs(realized);
+      }}
+      const updatedStateB64 = btoa(unescape(encodeURIComponent(JSON.stringify(stObj, null, 2))));
+      const putRes = await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_state.json`, {{
+        method: "PUT",
+        headers,
+        body: JSON.stringify({{
+          message: `Cloud Close ${{pairKey}} (${{realized >= 0 ? '+' : ''}}${{realized.toFixed(2)}} INR)`,
+          content: updatedStateB64,
+          sha: stMeta.sha
+        }})
+      }});
+      if (!putRes.ok) throw new Error("State Update Rejected");
+    }}
+
+    const csvRes = await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_trades.csv`, {{ headers, cache: "no-store" }});
+    if (csvRes.ok) {{
+      const csvMeta = await csvRes.json();
+      let csvText = decodeURIComponent(escape(atob(csvMeta.content.replace(/\\n/g, ""))));
+      if (!csvText.endsWith("\\n")) csvText += "\\n";
+      const label = pairKey.replace("-USD", "/INR");
+      csvText += `${{nowStr}},${{label}},${{fullAction}},${{exitFill.toFixed(2)}},${{fee.toFixed(2)}},${{realized.toFixed(2)}}\\n`;
+      const updatedCsvB64 = btoa(unescape(encodeURIComponent(csvText)));
+      await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_trades.csv`, {{
+        method: "PUT",
+        headers,
+        body: JSON.stringify({{
+          message: `Log Close ${{label}}`,
+          content: updatedCsvB64,
+          sha: csvMeta.sha
+        }})
+      }});
+    }}
+    showToast(`☁️ ${{pairKey.replace('-USD','')}} Closed on GitHub Server!`);
+  }} catch (err) {{
+    showToast("Cloud Sync Error: " + err.message, true);
+  }}
 }}
 
 function fmtINR(v) {{
@@ -677,18 +809,25 @@ function closePositionInstant(pairKey, reasonTag, exitPrice) {{
   if (realized > 0) rtState.wins += 1;
 
   const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false, hour:'2-digit', minute:'2-digit'}});
+  const fullAction = `${{reasonTag}} ${{side}}`;
   rtState.closed_logs.unshift({{
     time: nowStr,
     pair: pos.label || pairKey.replace("-USD", "/INR"),
-    side: `${{reasonTag}} ${{side}}`,
+    side: fullAction,
     price: exitFill.toFixed(2),
     fee: fee.toFixed(2),
     pnl: realized.toFixed(2)
   }});
 
+  if (pos.opened_ts) {{
+    manualClosedMap[pairKey] = pos.opened_ts;
+    localStorage.setItem(CLOSED_IDS_KEY, JSON.stringify(manualClosedMap));
+  }}
+
   delete rtState.positions[pairKey];
   saveRT();
   renderLedger();
+  pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr);
 }}
 
 const BASE_LEDGER_HTML = document.getElementById("ledger-body").innerHTML;
