@@ -1,7 +1,7 @@
 {
   "version": "v19_0_pure_inr_pro",
   "currency": "INR",
-  "capital": 107044.2468859818,
+  "capital": 106931.78930646252,
   "peak_equity": 100000.0,
   "positions": {
     "TRX-USD": {
@@ -19,56 +19,18 @@
       "tp2": 24.559081362488655,
       "tp3": 24.94432185444926,
       "confidence": 82
-    },
-    "BNB-USD": {
-      "pair": "BNB-USD",
-      "sym": "BNB",
-      "label": "BNB/INR",
-      "side": "LONG",
-      "margin": 13000.0,
-      "entry": 42457.07543619739,
-      "peak": 43004.68997646332,
-      "qty": 1.5309580165896994,
-      "sl": 42738.91737312378,
-      "tp1": 42870.928458444745,
-      "tp1_done": true,
-      "tp2_done": false,
-      "opened_ts": 1796581148.9283056,
-      "reason": "4H+1H+15m Bull Align",
-      "tp2": 43306.21694492134,
-      "tp3": 43985.53015190049,
-      "confidence": 82
-    },
-    "ETH-USD": {
-      "pair": "ETH-USD",
-      "sym": "ETH",
-      "label": "ETH/INR",
-      "side": "LONG",
-      "margin": 20000.0,
-      "init_margin": 20000.0,
-      "init_qty": 0.7482181925621696,
-      "entry": 133650.85344632406,
-      "peak": 134931.43867111206,
-      "qty": 0.7482181925621696,
-      "sl": 133944.10974919525,
-      "tp1": 134987.3619807873,
-      "tp2": 136323.87051525054,
-      "tp3": 138462.28417039174,
-      "tp1_done": false,
-      "tp2_done": false,
-      "opened_ts": 1796584981.4150517,
-      "reason": "4H+1H+15m Bull Align",
-      "confidence": 82
     }
   },
-  "daily_pnl": 388.392736473114,
+  "daily_pnl": 275.93515695383576,
   "last_day": "2026-12-07",
-  "cooldown": {},
-  "wins": 10,
-  "total_trades": 10,
-  "gross_profit": 7323.162900731801,
-  "gross_loss": 0.0,
-  "total_fees": 445.8620683317256,
+  "cooldown": {
+    "ETH-USD": 1796597853.557934
+  },
+  "wins": 11,
+  "total_trades": 12,
+  "gross_profit": 7458.112771732778,
+  "gross_loss": 247.40745052025548,
+  "total_fees": 511.84347786373075,
   "equity_history": [
     100000.0,
     99900.02
