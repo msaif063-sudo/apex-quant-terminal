@@ -14,7 +14,7 @@ PAIRS = ["BTC-USD", "ETH-USD", "SOL-USD", "TRX-USD", "XRP-USD", "BNB-USD"]
 STATE_FILE = "apex_state.json"
 CSV_FILE = "apex_trades.csv"
 
-# CoinDCX Futures Fee Structure (0.04% Maker/Futures Rate, 0% TDS)
+# CoinDCX Futures Fee Structure (0.04% Futures Fee, 0% TDS)
 LEVERAGE = 5.0
 EFFECTIVE_FEE = 0.0004      # Exact 0.04% Futures Fee per side
 SLIPPAGE_RATE = 0.00025     # 0.025% Orderbook Slippage
@@ -51,12 +51,12 @@ def load_state():
                 for k in list(data.get("positions", {}).keys()):
                     if k not in PAIRS:
                         data["positions"].pop(k, None)
-                data["version"] = "v16_lte_mtf_pro"
+                data["version"] = "v17_pure_inr_pro"
                 return data
         except Exception:
             pass
     return {
-        "version": "v16_lte_mtf_pro",
+        "version": "v17_pure_inr_pro",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -165,7 +165,7 @@ def get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime):
     try:
         client = genai.Client(api_key=api_key)
         prompt = (
-            f"CoinDCX 5x Futures Desk (0.04% Fee) for {pair} (BTC: {btc_regime}):\n"
+            f"CoinDCX 5x Futures Desk (0.04% Fee, INR) for {pair} (BTC: {btc_regime}):\n"
             f"4H Macro: Price={h4['price']:.4f}, EMA50={h4['ema50']:.4f}, RSI={h4['rsi']:.1f}\n"
             f"1H Structure: Price={h1['price']:.4f}, EMA21={h1['ema21']:.4f}, ADX={h1['adx']:.1f}, MACD={h1['macd_hist']:.4f}\n"
             f"15m Entry: Price={m15['price']:.4f}, EMA9={m15['ema9']:.4f}, EMA21={m15['ema21']:.4f}, RSI={m15['rsi']:.1f}\n"
@@ -230,7 +230,6 @@ def main():
                 elif h1["pct_change"] >= 1.5:
                     btc_regime = f"SURGING (+{h1['pct_change']:.2f}%)"
 
-            # Multi-Timeframe Bullish / Bearish Badges
             t_4h = "BULL" if h4["price"] >= h4["ema50"] else "BEAR"
             t_1h = "BULL" if h1["price"] >= h1["ema21"] else "BEAR"
             t_15m = "BULL" if m15["ema9"] >= m15["ema21"] else "BEAR"
@@ -253,7 +252,6 @@ def main():
                 hours_open = (now_ts - pos["opened_ts"]) / 3600.0
 
                 exit_fill = spot_inr * (1 - SLIPPAGE_RATE) if side == "LONG" else spot_inr * (1 + SLIPPAGE_RATE)
-                # Zero-Loss Breakeven covers 0.08% roundtrip CoinDCX 0.04% fee + slippage
                 zero_loss_be = pos["entry"] * (1.0014 if side == "LONG" else 0.9986)
 
                 if side == "LONG":
@@ -410,7 +408,7 @@ def main():
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SAIF'S APEXQUANT // v16.0_lte_mtf_pro</title>
+<title>SAIF'S APEXQUANT // v17.0_pure_inr</title>
 <style>
 *{{box-sizing:border-box}}
 body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:12px}}
@@ -452,8 +450,8 @@ th{{color:#94a3b8;background:#070b14}}
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v16.0_lte_pro</div>
-    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">LTE DUAL-FEED LIVE • 0.04% FEE • 0% TDS</span></div>
+    <div class="title">SAIF'S APEXQUANT // v17.0_inr_pro</div>
+    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR MODE • 0.04% FEE • 0% TDS</span></div>
   </div>
   <div class="hdr-right">
     <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p')}<br>IST</div>
@@ -463,12 +461,12 @@ th{{color:#94a3b8;background:#070b14}}
 
 <div class="grid">
   <div class="card" style="cursor:default">
-    <div class="meta">TOTAL FUTURES EQUITY (<span id="net-roi">+0.00%</span>)</div>
+    <div class="meta">TOTAL INR EQUITY (<span id="net-roi">+0.00%</span>)</div>
     <div class="price" style="color:#00ff9d" id="total-eq">₹{state['capital']:,.2f}</div>
     <div class="meta">Unrealized: <span id="unr-pnl">+0.00 ₹</span> | 1$ = ₹{usd_inr:.2f}</div>
   </div>
   <div class="card" style="cursor:default">
-    <div class="meta">FUTURES MARGIN & WALLET</div>
+    <div class="meta">INR FUTURES MARGIN & WALLET</div>
     <div class="meta" style="color:#f59e0b;font-weight:700">In Trades: <span id="used-margin">₹0.00</span></div>
     <div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: <span id="free-wallet">₹{state['capital']:,.2f}</span></div>
     <div class="meta">5x Isolated | Slots: <span id="slot-count">0/3</span></div>
@@ -486,7 +484,7 @@ th{{color:#94a3b8;background:#070b14}}
 </div>
 
 <div class="sec">
-  <span>CHART (<span id="active-chart-lbl">BTC/INR • 15m</span>)</span>
+  <span>INR LIVE CHART (<span id="active-chart-lbl">BTC/INR (₹) • 15m</span>)</span>
   <div style="display:flex;gap:4px">
     <button class="tf-btn active" id="tf-15" onclick="switchTF('15', '15m')">15m</button>
     <button class="tf-btn" id="tf-60" onclick="switchTF('60', '1H')">1H</button>
@@ -501,17 +499,17 @@ th{{color:#94a3b8;background:#070b14}}
   <button class="tab-btn" onclick="switchChart('XRP')">XRP/INR</button>
   <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
-<div class="card" style="padding:0;overflow:hidden;height:285px;margin-bottom:12px;cursor:default">
-  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT.P&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+<div class="card" style="padding:0;overflow:hidden;height:290px;margin-bottom:12px;cursor:default">
+  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT*FX_IDC%3AUSDINR&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
 </div>
 
-<div class="sec"><span>ACTIVE 5X FUTURES TRADES (AUTO PROFIT-LOCK)</span><span style="font-size:9.5px;color:#00ff9d">TAP FOR CHART</span></div>
+<div class="sec"><span>ACTIVE 5X INR TRADES (AUTO PROFIT-LOCK)</span><span style="font-size:9.5px;color:#00ff9d">TAP FOR INR CHART</span></div>
 <div class="grid" id="active-grid"></div>
 
-<div class="sec"><span>4H • 1H • 15m MULTI-TIMEFRAME SCANNER</span><span style="font-size:9.5px;color:#94a3b8">BULL/BEAR LIVE</span></div>
+<div class="sec"><span>4H • 1H • 15m MULTI-TIMEFRAME INR SCANNER</span><span style="font-size:9.5px;color:#94a3b8">BULL/BEAR LIVE</span></div>
 <div class="grid" id="scanner-grid"></div>
 
-<div class="sec">COINDCX 0.04% FUTURES EXECUTION LEDGER</div>
+<div class="sec">COINDCX 0.04% INR FUTURES LEDGER</div>
 <table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body">{rows_html}</tbody></table>
 
 <script>
@@ -558,8 +556,10 @@ function fmtINR(v) {{
 }}
 
 function reloadTVChart() {{
-  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR • ${{curTFLabel}}`;
-  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=BINANCE%3A${{curSym}}USDT.P&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
+  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR (₹) • ${{curTFLabel}}`;
+  // Live INR Formula Symbol on TradingView: BINANCE:{SYM}USDT * FX_IDC:USDINR
+  const inrFormula = encodeURIComponent(`BINANCE:${{curSym}}USDT*FX_IDC:USDINR`);
+  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${{inrFormula}}&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
   const frame = document.getElementById("tv-frame");
   if (frame.src !== tvUrl) frame.src = tvUrl;
 }}
@@ -686,7 +686,7 @@ function updateRealtimeMetrics() {{
   const activeGrid = document.getElementById("active-grid");
 
   if (posKeys.length === 0) {{
-    activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:11px;cursor:default">Scanning 4H • 1H • 15m MTF Setups (Zero-Loss Shield Ready)...</div>';
+    activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:11px;cursor:default">Scanning 4H • 1H • 15m INR Setups (Zero-Loss Shield Ready)...</div>';
   }} else {{
     let cardsOut = "";
     for (const key of posKeys) {{
@@ -737,7 +737,7 @@ function updateRealtimeMetrics() {{
           <div class="meta">Live: <b>${{fmtINR(curPx)}}</b> | Entry: ${{fmtINR(pos.entry)}}</div>
           <div class="meta" style="color:#38bdf8">SL: ${{fmtINR(pos.sl)}} ${{lockBadge}}</div>
           <div class="meta" style="color:#94a3b8">TP1 (+5% ROE): ${{fmtINR(tp1Val)}}</div>
-          <div class="badge">${{pos.reason || 'MTF Futures 5x'}}</div>
+          <div class="badge">${{pos.reason || 'MTF INR 5x'}}</div>
           <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${{key}}', 'MANUAL BOOK', ${{curPx}})">BOOK PROFIT / CLOSE NOW</button>
         </div>`;
     }}
@@ -792,25 +792,23 @@ BOOT.cards.forEach(c => {{ livePrices[c.sym] = c.price; }});
 renderScanner();
 updateRealtimeMetrics();
 
-// Engine 1: WebSocket Millisecond Stream (Port 443 Standard HTTPS)
 function startWebSocketStream() {{
   try {{
     const streams = SYMS.map(s => s.toLowerCase() + "usdt@ticker").join("/");
     const ws = new WebSocket("wss://stream.binance.com/stream?streams=" + streams);
     ws.onopen = () => {{
-      document.getElementById("ws-status").innerText = "LTE WEBSOCKET LIVE • 0.04% FEE • 0% TDS";
+      document.getElementById("ws-status").innerText = "100% INR WEBSOCKET LIVE • 0.04% FEE";
     }};
     ws.onmessage = (evt) => {{
       const msg = JSON.parse(evt.data);
       if (!msg.data || !msg.data.s) return;
       const sym = msg.data.s.replace("USDT", "");
-      applyPriceTick(sym, parseFloat(msg.data.c), "WS Live");
+      applyPriceTick(sym, parseFloat(msg.data.c), "WS INR");
     }};
     ws.onclose = () => setTimeout(startWebSocketStream, 2000);
   }} catch (e) {{}}
 }}
 
-// Engine 2: LTE High-Speed 800ms HTTPS REST Poller (Guaranteed Fallback on Mobile Data)
 const PAIR_QUERY = encodeURIComponent(JSON.stringify(SYMS.map(s => s + "USDT")));
 async function pollLTERestPrices() {{
   try {{
@@ -819,9 +817,9 @@ async function pollLTERestPrices() {{
       const arr = await res.json();
       arr.forEach(item => {{
         const sym = item.symbol.replace("USDT", "");
-        applyPriceTick(sym, parseFloat(item.price), "LTE Live");
+        applyPriceTick(sym, parseFloat(item.price), "LTE INR");
       }});
-      document.getElementById("ws-status").innerText = "LTE REAL-TIME LIVE • 0.04% FEE • 0% TDS";
+      document.getElementById("ws-status").innerText = "100% INR REAL-TIME LIVE • 0.04% FEE";
     }}
   }} catch (e) {{}}
 }}
@@ -838,7 +836,7 @@ setInterval(() => {{
 </body></html>"""
     with open("index.html", "w") as f:
         f.write(html)
-    print("ApexQuant v16.0 LTE Multi-Timeframe Pro Built Successfully!")
+    print("ApexQuant v17.0 Pure INR Chart & LTE Pro Updated Successfully!")
 
 if __name__ == "__main__":
     main()
