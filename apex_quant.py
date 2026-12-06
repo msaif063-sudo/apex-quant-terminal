@@ -51,12 +51,12 @@ def load_state():
                 for k in list(data.get("positions", {}).keys()):
                     if k not in PAIRS:
                         data["positions"].pop(k, None)
-                data["version"] = "v17_1_pure_inr_pro"
+                data["version"] = "v18_fixed_pro"
                 return data
         except Exception:
             pass
     return {
-        "version": "v17_1_pure_inr_pro",
+        "version": "v18_fixed_pro",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -143,7 +143,6 @@ class TradeSignal(BaseModel):
     reason: str = Field(description="Max 4 words sharp futures setup reason")
 
 def quant_mtf_engine(m15, h1, h4):
-    """Multi-Timeframe (4H + 1H + 15m) A+ Futures Engine"""
     bull_15m = m15["ema9"] > m15["ema21"] and 42 <= m15["rsi"] <= 74
     bull_1h = h1["price"] > h1["ema21"] and h1["macd_hist"] > 0
     bear_15m = m15["ema9"] < m15["ema21"] and 26 <= m15["rsi"] <= 58
@@ -332,6 +331,7 @@ def main():
                             state["daily_pnl"] -= entry_fee
                             state["total_fees"] += entry_fee
                             state["positions"][pair] = {
+                                "id": f"{pair}_{int(now_ts)}",
                                 "pair": pair, "sym": sym, "label": label,
                                 "side": "LONG", "margin": margin_alloc, "entry": entry_fill,
                                 "peak": entry_fill, "qty": qty,
@@ -349,6 +349,7 @@ def main():
                         state["daily_pnl"] -= entry_fee
                         state["total_fees"] += entry_fee
                         state["positions"][pair] = {
+                            "id": f"{pair}_{int(now_ts)}",
                             "pair": pair, "sym": sym, "label": label,
                             "side": "SHORT", "margin": margin_alloc, "entry": entry_fill,
                             "peak": entry_fill, "qty": qty,
@@ -379,15 +380,18 @@ def main():
     win_rate = (state["wins"] / state["total_trades"] * 100) if state["total_trades"] > 0 else 0.0
     profit_factor = (state["gross_profit"] / max(state["gross_loss"], 1.0)) if state["gross_profit"] > 0 else 0.0
 
-    rows_html = ""
+    server_logs = []
     if os.path.exists(CSV_FILE):
         tdf = pd.read_csv(CSV_FILE).tail(15).iloc[::-1]
         for _, r in tdf.iterrows():
-            c = "#00ff9d" if r["pnl"] >= 0 else "#ff4d6d"
-            fee_val = r.get("fees", 0.0)
-            rows_html += f"<tr><td>{r['time']}</td><td><b>{r['pair']}</b></td><td>{r['side']}</td><td>₹{r['price']:,.2f}</td><td style='color:#94a3b8'>₹{fee_val:.2f}</td><td style='color:{c}'>{r['pnl']:+.2f} ₹</td></tr>"
-    if not rows_html:
-        rows_html = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting MTF A+ Signal...</td></tr>"
+            server_logs.append({
+                "time": str(r["time"]),
+                "pair": str(r["pair"]),
+                "side": str(r["side"]),
+                "price": f"{float(r['price']):,.2f}",
+                "fee": f"{float(r.get('fees', 0.0)):.2f}",
+                "pnl": f"{float(r['pnl']):.2f}"
+            })
 
     boot_payload = json.dumps({
         "usd_inr": usd_inr,
@@ -401,57 +405,59 @@ def main():
         "btc_regime": btc_regime,
         "positions": state["positions"],
         "cards": market_cards,
+        "server_logs": server_logs,
         "sync_ts": int(now_ts * 1000)
     })
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SAIF'S APEXQUANT // v17.1_pure_inr</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>SAIF'S APEXQUANT // v18.0_fixed_pro</title>
 <style>
 *{{box-sizing:border-box}}
-body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:12px}}
+body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:env(safe-area-inset-top, 12px) 10px 14px 10px;overflow-x:hidden}}
 .header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:12px;gap:6px}}
-.title{{font-size:14.5px;font-weight:900;color:#00ff9d;letter-spacing:0.3px}}
-.sub{{font-size:10px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:5px}}
+.title{{font-size:14px;font-weight:900;color:#00ff9d;letter-spacing:0.3px}}
+.sub{{font-size:9.5px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:5px}}
 .dot{{width:8px;height:8px;border-radius:50%;background:#00ff9d;display:inline-block;box-shadow:0 0 8px #00ff9d;animation:pulse 0.8s infinite}}
 @keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:0.25}}}}
-.hdr-right{{display:flex;align-items:center;gap:6px}}
-.clock{{font-size:10px;color:#e2e8f0;background:#0f172a;padding:6px 8px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}}
-.sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:7px 10px;font-size:10.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 12px #00ff9d44}}
+.hdr-right{{display:flex;align-items:center;gap:5px}}
+.clock{{font-size:9.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}}
+.sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:6px 9px;font-size:10px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 12px #00ff9d44}}
 .sync-btn:active{{transform:scale(0.94)}}
-.sec{{font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.6px;margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}}
-.grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}}
-.card{{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:11px;transition:border-color 0.12s,transform 0.1s;cursor:pointer}}
+.sec{{font-size:10px;font-weight:800;color:#38bdf8;letter-spacing:0.5px;margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}}
+.grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}}
+.card{{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:10px;min-width:0;overflow:hidden;transition:border-color 0.12s,transform 0.1s;cursor:pointer}}
 .card:active{{transform:scale(0.98)}}
-.row{{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}}
-.price{{font-size:16.5px;font-weight:800;color:#fff;margin:3px 0;transition:color 0.1s}}
+.row{{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:4px}}
+.price{{font-size:15.5px;font-weight:800;color:#fff;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .flash-up{{color:#00ff9d !important}}
 .flash-dn{{color:#ff4d6d !important}}
-.meta{{font-size:10px;color:#94a3b8;margin-bottom:3px;line-height:1.35}}
-.mtf-bar{{display:flex;gap:4px;margin:4px 0}}
-.mtf-pill{{font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;background:#0f172a;border:1px solid #1e293b}}
+.meta{{font-size:9.5px;color:#94a3b8;margin-bottom:3px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.mtf-bar{{display:flex;gap:3px;margin:4px 0;flex-wrap:wrap}}
+.mtf-pill{{font-size:8.5px;font-weight:800;padding:2px 4px;border-radius:4px;background:#0f172a;border:1px solid #1e293b}}
 .bull-p{{color:#00ff9d;border-color:#00ff9d44}}
 .bear-p{{color:#ff4d6d;border-color:#ff4d6d44}}
-.badge{{display:block;font-size:9.5px;font-weight:700;padding:5px 7px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.lock-tag{{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:3px}}
+.badge{{display:block;font-size:9px;font-weight:700;padding:4px 6px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.lock-tag{{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:8px;font-weight:800;padding:1px 4px;border-radius:4px;margin-left:2px}}
 .tabs{{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}}
-.tab-btn{{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:8px;padding:6px 9px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap}}
+.tab-btn{{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:8px;padding:5px 8px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}}
 .tab-btn.active{{background:#00ff9d;color:#05080f;border-color:#00ff9d}}
-.tf-btn{{background:#0f172a;color:#38bdf8;border:1px solid #1e293b;border-radius:6px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer}}
+.tf-btn{{background:#0f172a;color:#38bdf8;border:1px solid #1e293b;border-radius:6px;padding:4px 7px;font-size:9.5px;font-weight:800;cursor:pointer}}
 .tf-btn.active{{background:#38bdf8;color:#05080f;border-color:#38bdf8}}
-.close-btn{{margin-top:6px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:5px;font-size:10px;font-weight:800;cursor:pointer}}
-table{{width:100%;border-collapse:collapse;background:#0b111e;border-radius:12px;overflow:hidden;font-size:10.5px}}
-th,td{{padding:7px 6px;text-align:left;border-bottom:1px solid #1e293b}}
+.close-btn{{margin-top:6px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:6px;font-size:9.5px;font-weight:800;cursor:pointer}}
+.tbl-wrap{{width:100%;overflow-x:auto;border-radius:12px;border:1px solid #1e293b}}
+table{{width:100%;border-collapse:collapse;background:#0b111e;font-size:10px}}
+th,td{{padding:7px 5px;text-align:left;border-bottom:1px solid #1e293b;white-space:nowrap}}
 th{{color:#94a3b8;background:#070b14}}
 </style>
 </head>
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v17.1_inr_pro</div>
-    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR MODE • 0.04% FEE • 0% TDS</span></div>
+    <div class="title">SAIF'S APEXQUANT // v18.0_pro</div>
+    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">MUTEX LOCK ACTIVE • 0.04% FEE</span></div>
   </div>
   <div class="hdr-right">
     <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p')}<br>IST</div>
@@ -463,10 +469,10 @@ th{{color:#94a3b8;background:#070b14}}
   <div class="card" style="cursor:default">
     <div class="meta">TOTAL INR EQUITY (<span id="net-roi">+0.00%</span>)</div>
     <div class="price" style="color:#00ff9d" id="total-eq">₹{state['capital']:,.2f}</div>
-    <div class="meta">Unrealized: <span id="unr-pnl">+0.00 ₹</span> | 1$ = ₹{usd_inr:.2f}</div>
+    <div class="meta">Unrealized: <span id="unr-pnl">+0.00 ₹</span></div>
   </div>
   <div class="card" style="cursor:default">
-    <div class="meta">INR FUTURES MARGIN & WALLET</div>
+    <div class="meta">INR FUTURES MARGIN</div>
     <div class="meta" style="color:#f59e0b;font-weight:700">In Trades: <span id="used-margin">₹0.00</span></div>
     <div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: <span id="free-wallet">₹{state['capital']:,.2f}</span></div>
     <div class="meta">5x Isolated | Slots: <span id="slot-count">0/3</span></div>
@@ -474,7 +480,7 @@ th{{color:#94a3b8;background:#070b14}}
   <div class="card" style="cursor:default">
     <div class="meta">DAILY NET P&L (0.04% FEE)</div>
     <div class="price" id="daily-pnl">{state['daily_pnl']:+.2f} ₹</div>
-    <div class="meta">BTC: {btc_regime} | Fees: ₹<span id="total-fees">{state['total_fees']:.2f}</span></div>
+    <div class="meta">BTC: {btc_regime}</div>
   </div>
   <div class="card" style="cursor:default">
     <div class="meta">WIN RATE / PF (<span id="trade-count">{state['total_trades']}</span> trades)</div>
@@ -484,7 +490,7 @@ th{{color:#94a3b8;background:#070b14}}
 </div>
 
 <div class="sec">
-  <span>INR LIVE CHART (<span id="active-chart-lbl">BTC/INR (₹) • 15m</span>)</span>
+  <span>INR LIVE CHART (<span id="active-chart-lbl">BTC/INR • 15m</span>)</span>
   <div style="display:flex;gap:4px">
     <button class="tf-btn active" id="tf-15" onclick="switchTF('15', '15m')">15m</button>
     <button class="tf-btn" id="tf-60" onclick="switchTF('60', '1H')">1H</button>
@@ -499,18 +505,20 @@ th{{color:#94a3b8;background:#070b14}}
   <button class="tab-btn" onclick="switchChart('XRP')">XRP/INR</button>
   <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
-<div class="card" style="padding:0;overflow:hidden;height:290px;margin-bottom:12px;cursor:default">
+<div class="card" style="padding:0;overflow:hidden;height:270px;margin-bottom:12px;cursor:default">
   <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT*FX_IDC%3AUSDINR&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
 </div>
 
-<div class="sec"><span>ACTIVE 5X INR TRADES (AUTO PROFIT-LOCK)</span><span style="font-size:9.5px;color:#00ff9d">TAP FOR INR CHART</span></div>
+<div class="sec"><span>ACTIVE 5X INR TRADES</span><span style="font-size:9px;color:#00ff9d">SINGLE-EXEC LOCKED</span></div>
 <div class="grid" id="active-grid"></div>
 
-<div class="sec"><span>4H • 1H • 15m MULTI-TIMEFRAME INR SCANNER</span><span style="font-size:9.5px;color:#94a3b8">BULL/BEAR LIVE</span></div>
+<div class="sec"><span>4H • 1H • 15m INR SCANNER</span><span style="font-size:9px;color:#94a3b8">BULL/BEAR LIVE</span></div>
 <div class="grid" id="scanner-grid"></div>
 
 <div class="sec">COINDCX 0.04% INR FUTURES LEDGER</div>
-<table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body">{rows_html}</tbody></table>
+<div class="tbl-wrap">
+  <table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"></tbody></table>
+</div>
 
 <script>
 const BOOT = {boot_payload};
@@ -522,29 +530,54 @@ let curTF = "15";
 let curTFLabel = "15m";
 let tickCounter = 0;
 
-Object.keys(localStorage).forEach(k => {{
-  if (k.startsWith("apex_rt_state_") && k !== "apex_rt_state_" + BOOT.sync_ts) {{
-    localStorage.removeItem(k);
-  }}
-}});
+// Global Mutex Lock to prevent duplicate millisecond execution
+let executionLocks = {{}};
 
-const STORAGE_KEY = "apex_rt_state_" + BOOT.sync_ts;
-let rtState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {{
+const MASTER_KEY = "apex_master_ledger_v18";
+let savedMaster = JSON.parse(localStorage.getItem(MASTER_KEY) || "null");
+
+let rtState = savedMaster || {{
   capital: BOOT.capital,
   daily_pnl: BOOT.daily_pnl,
   total_fees: BOOT.total_fees,
   wins: BOOT.wins,
   total_trades: BOOT.total_trades,
-  positions: JSON.parse(JSON.stringify(BOOT.positions)),
+  positions: {{}},
+  manually_closed_ids: [],
   closed_logs: []
 }};
 
+// Safely merge server positions without resurrecting manually closed trades or duplicating TPs
+Object.keys(BOOT.positions).forEach(pairKey => {{
+  const srvPos = BOOT.positions[pairKey];
+  const posId = srvPos.id || (pairKey + "_" + Math.floor(srvPos.opened_ts || 0));
+  if (rtState.manually_closed_ids.includes(posId)) return;
+
+  if (!rtState.positions[pairKey]) {{
+    rtState.positions[pairKey] = JSON.parse(JSON.stringify(srvPos));
+    rtState.positions[pairKey].id = posId;
+  }} else {{
+    // Preserve local TP1/TP2 flags & reduced qty so server sync never resets booked profit
+    const locPos = rtState.positions[pairKey];
+    if (locPos.id !== posId) {{
+      rtState.positions[pairKey] = JSON.parse(JSON.stringify(srvPos));
+      rtState.positions[pairKey].id = posId;
+    }}
+  }}
+}});
+
+// Remove positions that server already closed if not already logged
+Object.keys(rtState.positions).forEach(pairKey => {{
+  if (!BOOT.positions[pairKey]) {{
+    delete rtState.positions[pairKey];
+  }}
+}});
+
 function saveRT() {{
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(rtState));
+  localStorage.setItem(MASTER_KEY, JSON.stringify(rtState));
 }}
 
 function hardRefreshSystem() {{
-  localStorage.removeItem(STORAGE_KEY);
   const url = new URL(window.location.href);
   url.searchParams.set("sync", Date.now());
   window.location.href = url.toString();
@@ -556,286 +589,5 @@ function fmtINR(v) {{
 }}
 
 function reloadTVChart() {{
-  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR (₹) • ${{curTFLabel}}`;
-  const inrFormula = encodeURIComponent(`BINANCE:${{curSym}}USDT*FX_IDC:USDINR`);
-  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${{inrFormula}}&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
-  const frame = document.getElementById("tv-frame");
-  if (frame.src !== tvUrl) frame.src = tvUrl;
-}}
-
-function switchChart(sym) {{
-  curSym = sym;
-  document.querySelectorAll(".tab-btn").forEach(b => {{
-    b.classList.toggle("active", b.innerText.startsWith(sym));
-  }});
-  reloadTVChart();
-}}
-
-function switchTF(tfVal, tfLbl) {{
-  curTF = tfVal;
-  curTFLabel = tfLbl;
-  document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("tf-" + tfVal).classList.add("active");
-  reloadTVChart();
-}}
-
-function renderScanner() {{
-  const grid = document.getElementById("scanner-grid");
-  grid.innerHTML = BOOT.cards.map(c => {{
-    const p = livePrices[c.sym] || c.price;
-    const bCol = c.bias === "BULLISH" ? "#00ff9d" : "#ff4d6d";
-    const c4 = c.t4h === "BULL" ? "bull-p" : "bear-p";
-    const c1 = c.t1h === "BULL" ? "bull-p" : "bear-p";
-    const c15 = c.t15m === "BULL" ? "bull-p" : "bear-p";
-    return `
-      <div class="card" onclick="switchChart('${{c.sym}}')">
-        <div class="row"><b>${{c.label}}</b><span style="color:${{bCol}};font-size:10px;font-weight:900">${{c.bias}}</span></div>
-        <div class="price" id="px-${{c.sym}}">${{fmtINR(p)}}</div>
-        <div class="mtf-bar">
-          <span class="mtf-pill ${{c4}}">4H:${{c.t4h}}</span>
-          <span class="mtf-pill ${{c1}}">1H:${{c.t1h}}</span>
-          <span class="mtf-pill ${{c15}}">15m:${{c.t15m}}</span>
-        </div>
-        <div class="meta">RSI: ${{c.rsi}} | ADX: ${{c.adx}} | MACD: ${{c.macd}}</div>
-        <div class="badge" title="${{c.status}}">${{c.status}}</div>
-      </div>`;
-  }}).join("");
-}}
-
-function bookPartialProfit(pairKey, stage, exitPrice, fraction) {{
-  const pos = rtState.positions[pairKey];
-  if (!pos) return;
-  const side = pos.side;
-  const exitFill = side === "LONG" ? exitPrice * 0.99975 : exitPrice * 1.00025;
-  const bookQty = pos.qty * fraction;
-  const fee = (exitFill * bookQty) * EFF_FEE;
-  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * bookQty : (pos.entry - exitFill) * bookQty;
-  const realized = rawPnl - fee;
-
-  rtState.capital += realized;
-  rtState.daily_pnl += realized;
-  rtState.total_fees += fee;
-  rtState.wins += 1;
-  rtState.total_trades += 1;
-
-  pos.qty -= bookQty;
-  pos.margin *= (1 - fraction);
-  pos.sl = side === "LONG" ? Math.max(pos.sl, pos.entry * 1.0014) : Math.min(pos.sl, pos.entry * 0.9986);
-  if (stage === 1) pos.tp1_done = true;
-  if (stage === 2) pos.tp2_done = true;
-
-  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false}});
-  rtState.closed_logs.unshift({{
-    time: nowStr,
-    pair: pos.label || pairKey.replace("-USD", "/INR"),
-    side: `TP${{stage}} BOOK (${{side}})`,
-    price: exitFill.toFixed(2),
-    fee: fee.toFixed(2),
-    pnl: realized.toFixed(2)
-  }});
-  saveRT();
-  renderLedger();
-}}
-
-function closePositionInstant(pairKey, reasonTag, exitPrice) {{
-  const pos = rtState.positions[pairKey];
-  if (!pos) return;
-  const side = pos.side;
-  const exitFill = side === "LONG" ? exitPrice * 0.99975 : exitPrice * 1.00025;
-  const fee = (exitFill * pos.qty) * EFF_FEE;
-  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
-  const realized = rawPnl - fee;
-
-  rtState.capital += realized;
-  rtState.daily_pnl += realized;
-  rtState.total_fees += fee;
-  rtState.total_trades += 1;
-  if (realized > 0) rtState.wins += 1;
-
-  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false}});
-  rtState.closed_logs.unshift({{
-    time: nowStr,
-    pair: pos.label || pairKey.replace("-USD", "/INR"),
-    side: reasonTag + " " + side,
-    price: exitFill.toFixed(2),
-    fee: fee.toFixed(2),
-    pnl: realized.toFixed(2)
-  }});
-
-  delete rtState.positions[pairKey];
-  saveRT();
-  renderLedger();
-  updateRealtimeMetrics();
-}}
-
-function renderLedger() {{
-  if (!rtState.closed_logs.length) return;
-  const tbody = document.getElementById("ledger-body");
-  const extraRows = rtState.closed_logs.map(r => {{
-    const col = parseFloat(r.pnl) >= 0 ? "#00ff9d" : "#ff4d6d";
-    return `<tr><td>${{r.time}}</td><td><b>${{r.pair}}</b></td><td>${{r.side}}</td><td>₹${{r.price}}</td><td style="color:#94a3b8">₹${{r.fee}}</td><td style="color:${{col}}">${{parseFloat(r.pnl)>=0?'+':''}}${{r.pnl}} ₹</td></tr>`;
-  }}).join("");
-  tbody.innerHTML = extraRows + tbody.innerHTML;
-}}
-
-function updateRealtimeMetrics() {{
-  let unrTotal = 0;
-  let usedMargin = 0;
-  const posKeys = Object.keys(rtState.positions);
-  const activeGrid = document.getElementById("active-grid");
-
-  if (posKeys.length === 0) {{
-    activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:11px;cursor:default">Scanning 4H • 1H • 15m INR Setups (Zero-Loss Shield Ready)...</div>';
-  }} else {{
-    let cardsOut = "";
-    for (const key of posKeys) {{
-      const pos = rtState.positions[key];
-      const sym = pos.sym || key.replace("-USD", "");
-      const curPx = livePrices[sym] || pos.entry;
-      const exitFill = pos.side === "LONG" ? curPx * 0.99975 : curPx * 1.00025;
-      const roe = ((pos.side === "LONG" ? (exitFill - pos.entry) : (pos.entry - exitFill)) / pos.entry) * 100 * 5.0;
-
-      const zeroLossBE = pos.side === "LONG" ? pos.entry * 1.0014 : pos.entry * 0.9986;
-      let isZeroLossLocked = false;
-      if (roe >= 2.5) {{
-        if (pos.side === "LONG" && pos.sl < zeroLossBE) {{ pos.sl = zeroLossBE; saveRT(); }}
-        if (pos.side === "SHORT" && pos.sl > zeroLossBE) {{ pos.sl = zeroLossBE; saveRT(); }}
-      }}
-      if ((pos.side === "LONG" && pos.sl >= zeroLossBE) || (pos.side === "SHORT" && pos.sl <= zeroLossBE)) {{
-        isZeroLossLocked = true;
-      }}
-
-      if (roe >= 5.0 && !pos.tp1_done) {{ bookPartialProfit(key, 1, curPx, 0.40); return; }}
-      if (roe >= 10.0 && !pos.tp2_done) {{ bookPartialProfit(key, 2, curPx, 0.50); return; }}
-
-      if (pos.side === "LONG" && curPx <= pos.sl) {{
-        closePositionInstant(key, isZeroLossLocked ? "PROFIT LOCK EXIT" : "SL SHIELD", curPx);
-        return;
-      }}
-      if (pos.side === "SHORT" && curPx >= pos.sl) {{
-        closePositionInstant(key, isZeroLossLocked ? "PROFIT LOCK EXIT" : "SL SHIELD", curPx);
-        return;
-      }}
-
-      const gross = pos.side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
-      const estFee = (exitFill * pos.qty) * EFF_FEE;
-      const netPnl = gross - estFee;
-
-      unrTotal += netPnl;
-      usedMargin += pos.margin;
-
-      const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
-      const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
-      const tp1Val = pos.tp1 || (pos.side === "LONG" ? pos.entry * 1.01 : pos.entry * 0.99);
-      const lockBadge = isZeroLossLocked ? '<span class="lock-tag">ZERO-LOSS</span>' : '';
-
-      cardsOut += `
-        <div class="card" style="border-color:${{sCol}}" onclick="switchChart('${{sym}}')">
-          <div class="row"><b>${{sym}}/INR</b><span style="color:${{sCol}};font-size:11px;font-weight:800">${{pos.side}} 5x</span></div>
-          <div class="price" style="color:${{pCol}}">${{netPnl >= 0 ? '+' : ''}}${{netPnl.toFixed(2)}} ₹ (${{roe >= 0 ? '+' : ''}}${{roe.toFixed(2)}}%)</div>
-          <div class="meta">Live: <b>${{fmtINR(curPx)}}</b> | Entry: ${{fmtINR(pos.entry)}}</div>
-          <div class="meta" style="color:#38bdf8">SL: ${{fmtINR(pos.sl)}} ${{lockBadge}}</div>
-          <div class="meta" style="color:#94a3b8">TP1 (+5% ROE): ${{fmtINR(tp1Val)}}</div>
-          <div class="badge">${{pos.reason || 'MTF INR 5x'}}</div>
-          <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${{key}}', 'MANUAL BOOK', ${{curPx}})">BOOK PROFIT / CLOSE NOW</button>
-        </div>`;
-    }}
-    activeGrid.innerHTML = cardsOut;
-  }}
-
-  const totalEq = rtState.capital + unrTotal;
-  const freeWallet = Math.max(rtState.capital - usedMargin, 0);
-  const netRoi = ((totalEq - 100000) / 100000) * 100;
-  const wr = rtState.total_trades > 0 ? (rtState.wins / rtState.total_trades) * 100 : 0;
-
-  document.getElementById("total-eq").innerText = fmtINR(totalEq);
-  document.getElementById("net-roi").innerText = (netRoi >= 0 ? "+" : "") + netRoi.toFixed(2) + "%";
-  const unrEl = document.getElementById("unr-pnl");
-  unrEl.innerText = (unrTotal >= 0 ? "+" : "") + unrTotal.toFixed(2) + " ₹";
-  unrEl.style.color = unrTotal >= 0 ? "#00ff9d" : "#ff4d6d";
-
-  document.getElementById("used-margin").innerText = fmtINR(usedMargin);
-  document.getElementById("free-wallet").innerText = fmtINR(freeWallet);
-  document.getElementById("slot-count").innerText = `${{posKeys.length}}/3`;
-
-  const dpEl = document.getElementById("daily-pnl");
-  dpEl.innerText = (rtState.daily_pnl >= 0 ? "+" : "") + rtState.daily_pnl.toFixed(2) + " ₹";
-  dpEl.style.color = rtState.daily_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
-  document.getElementById("total-fees").innerText = rtState.total_fees.toFixed(2);
-  document.getElementById("trade-count").innerText = rtState.total_trades;
-  document.getElementById("wr-pf").innerText = `${{wr.toFixed(0)}}% / ${{BOOT.profit_factor.toFixed(2)}}x`;
-}}
-
-function applyPriceTick(sym, usdtPx, sourceLabel) {{
-  const inrPx = usdtPx * BOOT.usd_inr;
-  const oldPx = livePrices[sym] || inrPx;
-  livePrices[sym] = inrPx;
-  tickCounter++;
-
-  const el = document.getElementById("px-" + sym);
-  if (el) {{
-    el.innerText = fmtINR(inrPx);
-    if (inrPx > oldPx) {{
-      el.classList.remove("flash-dn");
-      el.classList.add("flash-up");
-    }} else if (inrPx < oldPx) {{
-      el.classList.remove("flash-up");
-      el.classList.add("flash-dn");
-    }}
-  }}
-  document.getElementById("tick-badge").innerText = `${{sourceLabel}} • Tick #${{tickCounter}}`;
-  updateRealtimeMetrics();
-}}
-
-BOOT.cards.forEach(c => {{ livePrices[c.sym] = c.price; }});
-renderScanner();
-updateRealtimeMetrics();
-
-function startWebSocketStream() {{
-  try {{
-    const streams = SYMS.map(s => s.toLowerCase() + "usdt@ticker").join("/");
-    const ws = new WebSocket("wss://stream.binance.com/stream?streams=" + streams);
-    ws.onopen = () => {{
-      document.getElementById("ws-status").innerText = "100% INR WEBSOCKET LIVE • 0.04% FEE";
-    }};
-    ws.onmessage = (evt) => {{
-      const msg = JSON.parse(evt.data);
-      if (!msg.data || !msg.data.s) return;
-      const sym = msg.data.s.replace("USDT", "");
-      applyPriceTick(sym, parseFloat(msg.data.c), "WS INR");
-    }};
-    ws.onclose = () => setTimeout(startWebSocketStream, 2000);
-  }} catch (e) {{}}
-}}
-
-const PAIR_QUERY = encodeURIComponent(JSON.stringify(SYMS.map(s => s + "USDT")));
-async function pollLTERestPrices() {{
-  try {{
-    const res = await fetch("https://api.binance.com/api/v3/ticker/price?symbols=" + PAIR_QUERY, {{cache: "no-store"}});
-    if (res.ok) {{
-      const arr = await res.json();
-      arr.forEach(item => {{
-        const sym = item.symbol.replace("USDT", "");
-        applyPriceTick(sym, parseFloat(item.price), "LTE INR");
-      }});
-      document.getElementById("ws-status").innerText = "100% INR REAL-TIME LIVE • 0.04% FEE";
-    }}
-  }} catch (e) {{}}
-}}
-
-startWebSocketStream();
-pollLTERestPrices();
-setInterval(pollLTERestPrices, 800);
-
-setInterval(() => {{
-  const t = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata'}});
-  document.getElementById("clk").innerHTML = t + "<br>IST";
-}}, 1000);
-</script>
-</body></html>"""
-    with open("index.html", "w") as f:
-        f.write(html)
-    print("ApexQuant v17.1 Pure INR Chart & LTE Pro Updated Successfully!")
-
-if __name__ == "__main__":
-    main()
+  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR • ${{curTFLabel}}`;
+  const inrFormula = encodeURIComponent(
