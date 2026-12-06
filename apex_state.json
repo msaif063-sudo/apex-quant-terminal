@@ -1,39 +1,21 @@
 {
   "version": "v20_0_inr_pro",
   "currency": "INR",
-  "capital": 106931.78930646252,
-  "peak_equity": 100000.0,
-  "positions": {
-    "TRX-USD": {
-      "side": "LONG",
-      "margin": 14992.5,
-      "entry": 24.077530747537896,
-      "peak": 24.517105495857393,
-      "qty": 3113.3798887440093,
-      "sl": 24.43156407822614,
-      "tp1": false,
-      "opened_ts": 1796552733.6842766,
-      "reason": "Quant EMA9/21 + MACD Bull",
-      "tp1_done": true,
-      "tp2_done": false,
-      "tp2": 24.559081362488655,
-      "tp3": 24.94432185444926,
-      "confidence": 82,
-      "open_time_str": "06 Dec 2026 15:55:33"
-    }
-  },
-  "daily_pnl": 275.93515695383576,
+  "capital": 108210.76481614764,
+  "peak_equity": 100000,
+  "positions": {},
+  "daily_pnl": 1554.9106666389566,
   "last_day": "2026-12-07",
   "cooldown": {
     "ETH-USD": 1796597853.557934
   },
-  "wins": 11,
-  "total_trades": 12,
-  "gross_profit": 7458.112771732778,
+  "wins": 12,
+  "total_trades": 13,
+  "gross_profit": 8737.088281417899,
   "gross_loss": 247.40745052025548,
-  "total_fees": 511.84347786373075,
+  "total_fees": 542.3522715850934,
   "equity_history": [
-    100000.0,
+    100000,
     99900.02
   ],
   "loss_streak": 0,
