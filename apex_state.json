@@ -1,34 +1,44 @@
 {
-  "version": "v12.1_quantum_pro",
-  "capital": 100000.0,
+  "version": "v13_quantum_pro",
+  "currency": "INR",
+  "capital": 99900.025,
   "peak_equity": 100000.0,
-  "positions": {},
-  "daily_pnl": 0.0,
+  "positions": {
+    "XRP-USD": {
+      "side": "LONG",
+      "margin": 25000.0,
+      "entry": 69.64792862324646,
+      "peak": 69.64792862324646,
+      "qty": 1794.7410995691641,
+      "sl": 69.13299607454967,
+      "tp1": false,
+      "opened_ts": 1796552733.6842766,
+      "reason": "Quant EMA9/21 + MACD Bull"
+    },
+    "TRX-USD": {
+      "side": "LONG",
+      "margin": 24987.5,
+      "entry": 24.077530747537896,
+      "peak": 24.077530747537896,
+      "qty": 5188.966481240016,
+      "sl": 24.005319818573973,
+      "tp1": false,
+      "opened_ts": 1796552733.6842766,
+      "reason": "Quant EMA9/21 + MACD Bull"
+    }
+  },
+  "daily_pnl": -99.975,
   "last_day": "2026-12-06",
   "cooldown": {},
   "wins": 0,
   "total_trades": 0,
   "gross_profit": 0.0,
   "gross_loss": 0.0,
-  "total_fees_paid": 0.0,
+  "total_fees": 99.975,
   "equity_history": [
     100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0,
-    100000.0
+    99900.02
   ],
   "loss_streak": 0,
-  "global_pause_until": 0,
-  "currency": "INR"
+  "global_pause_until": 0
 }
