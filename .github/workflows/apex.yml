@@ -1,42 +1,34 @@
-name: ApexQuant 24x7 Quantum Pro
-
+name: apexquant
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: apex-quant-bot
-  cancel-in-progress: true
+  group: apexquant
+  cancel-in-progress: false
 
 jobs:
-  trade-loop:
+  run:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-
-      - name: Install Dependencies
-        run: |
-          pip install --upgrade pip
-          pip install pandas yfinance google-genai pydantic
-
-      - name: Run ApexQuant v13.0 Engine
+          python-version: "3.11"
+      - run: pip install yfinance pandas google-genai pydantic
+      - run: python apex_bot.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python apex_quant.py
-
-      - name: Commit & Push Live State & Dashboard
+      - name: Save state
         run: |
-          git config --global user.name "ApexQuant Bot"
-          git config --global user.email "bot@apexquant.local"
-          git add index.html apex_state.json apex_trades.csv || true
-          git diff --staged --quiet || (git commit -m "Quantum Pro Sync $(date -u +'%Y-%m-%d %H:%M:%S')" && git push)
+          git config user.name "apex-bot"
+          git config user.email "apex-bot@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet || git commit -m "bot update"
+          git pull --rebase -X ours || (git rebase --abort && git pull -s ours --no-edit)
+          git push
