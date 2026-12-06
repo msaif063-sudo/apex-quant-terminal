@@ -1,5 +1,4 @@
-time,pair,side,price,fees,pnl
-2026-12-06 15:55,XRP/INR,OPEN LONG 5x (76%),69.65,50.0,-50.0
+time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason2026-12-06 15:55,XRP/INR,OPEN LONG 5x (76%),69.65,50.0,-50.0
 2026-12-06 15:55,TRX/INR,OPEN LONG 5x (76%),24.08,49.98,-49.98
 2026-12-06 16:04,ETH/INR,OPEN LONG 5x (82%),131450.47,58.94,-58.94
 2026-12-06 18:24,ETH/INR,TP1 BOOK 40% (LONG),133666.29,16.25,657.34
