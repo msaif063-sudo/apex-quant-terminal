@@ -1,23 +1,28 @@
-import os, json, time
+import os, json, time, urllib.request
 from datetime import datetime, timezone, timedelta
 import pandas as pd
 import yfinance as yf
-from google import genai
-from google.genai import types
 from pydantic import BaseModel, Field
+
+try:
+    from google import genai
+    from google.genai import types
+except Exception:
+    genai = None
 
 IST = timezone(timedelta(hours=5, minutes=30))
 now_ist = datetime.now(IST)
 
-# Exact 6 CoinDCX Futures Pairs
 PAIRS = ["BTC-USD", "ETH-USD", "SOL-USD", "TRX-USD", "XRP-USD", "BNB-USD"]
 STATE_FILE = "apex_state.json"
 CSV_FILE = "apex_trades.csv"
+ACTIONS_DIR = "actions"
+VERSION = "v18_0_inr_pro"
 
-# CoinDCX Futures Fee Structure (0.04% Futures Fee, 0% TDS)
 LEVERAGE = 5.0
-EFFECTIVE_FEE = 0.0004      # Exact 0.04% Futures Fee per side
-SLIPPAGE_RATE = 0.00025     # 0.025% Orderbook Slippage
+EFFECTIVE_FEE = 0.0004
+SLIPPAGE_RATE = 0.00025
+
 
 def get_usd_inr():
     try:
@@ -30,111 +35,137 @@ def get_usd_inr():
         pass
     return 92.96
 
+
+def get_live_usd(sym):
+    try:
+        req = urllib.request.Request(
+            f"https://api.coinbase.com/v2/prices/{sym}-USD/spot",
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return float(json.loads(r.read().decode())["data"]["amount"])
+    except Exception:
+        return None
+
+
 def get_live_news(pair):
     try:
         t = yf.Ticker(pair)
         news = getattr(t, "news", []) or []
-        headlines = []
+        out = []
         for item in news[:3]:
             title = item.get("title") or (item.get("content", {}) or {}).get("title", "")
             if title:
-                headlines.append(title.strip())
-        return headlines
+                out.append(title.strip())
+        return out
     except Exception:
         return []
+
 
 def load_state():
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r") as f:
                 data = json.load(f)
-                for k in list(data.get("positions", {}).keys()):
-                    if k not in PAIRS:
-                        data["positions"].pop(k, None)
-                data["version"] = "v17_2_pure_inr_pro"
-                return data
-        except Exception:
-            pass
+            for k in list(data.get("positions", {}).keys()):
+                if k not in PAIRS:
+                    data["positions"].pop(k, None)
+            data["version"] = VERSION
+            return data
+        except Exception as e:
+            print("State corrupt, creating backup:", e)
+            try:
+                os.replace(STATE_FILE, STATE_FILE + ".bak")
+            except Exception:
+                pass
     return {
-        "version": "v17_2_pure_inr_pro",
-        "currency": "INR",
-        "capital": 100000.0,
-        "peak_equity": 100000.0,
-        "positions": {},
-        "daily_pnl": 0.0,
-        "last_day": now_ist.strftime("%Y-%m-%d"),
-        "cooldown": {},
-        "wins": 0,
-        "total_trades": 0,
-        "gross_profit": 0.0,
-        "gross_loss": 0.0,
-        "total_fees": 0.0,
-        "loss_streak": 0,
-        "global_pause_until": 0
+        "version": VERSION, "currency": "INR", "capital": 100000.0, "peak_equity": 100000.0,
+        "positions": {}, "daily_pnl": 0.0, "last_day": now_ist.strftime("%Y-%m-%d"),
+        "cooldown": {}, "wins": 0, "total_trades": 0, "gross_profit": 0.0, "gross_loss": 0.0,
+        "total_fees": 0.0, "loss_streak": 0, "global_pause_until": 0,
     }
 
+
 def save_state(state):
-    with open(STATE_FILE, "w") as f:
+    tmp = STATE_FILE + ".tmp"
+    with open(tmp, "w") as f:
         json.dump(state, f, indent=2)
+    os.replace(tmp, STATE_FILE)
+
+
+def load_close_requests():
+    reqs = {}
+    if os.path.isdir(ACTIONS_DIR):
+        for fn in sorted(os.listdir(ACTIONS_DIR)):
+            if fn.startswith("close_") and fn.endswith(".json"):
+                p = os.path.join(ACTIONS_DIR, fn)
+                try:
+                    with open(p) as f:
+                        d = json.load(f)
+                    reqs.setdefault(d.get("pair"), []).append((p, float(d.get("opened_ts"))))
+                except Exception:
+                    reqs.setdefault("__bad__", []).append((p, None))
+    return reqs
+
+
+def is_close_requested(req_list, pos):
+    ots = pos.get("opened_ts")
+    if ots is None:
+        return False
+    return any(t is not None and abs(t - float(ots)) < 0.01 for _, t in req_list)
+
+
+def cleanup_close_requests(reqs, state):
+    for pair, lst in reqs.items():
+        for path, t in lst:
+            pos = state["positions"].get(pair)
+            still_open = bool(pos) and t is not None and abs(float(pos.get("opened_ts", -1)) - t) < 0.01
+            if not still_open:
+                try:
+                    os.remove(path)
+                    print("Request cleared:", path)
+                except Exception:
+                    pass
+
 
 def clean_df(df):
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     return df
 
+
 def compute_indicators(df):
     close = df["Close"].squeeze()
     high = df["High"].squeeze()
     low = df["Low"].squeeze()
-    vol = df["Volume"].squeeze() if "Volume" in df.columns else pd.Series([1.0]*len(close), index=close.index)
-
     ema9 = close.ewm(span=9, adjust=False).mean()
     ema21 = close.ewm(span=21, adjust=False).mean()
     ema50 = close.ewm(span=50, adjust=False).mean()
     ema200 = close.ewm(span=200, adjust=False).mean()
-
-    ema12 = close.ewm(span=12, adjust=False).mean()
-    ema26 = close.ewm(span=26, adjust=False).mean()
-    macd = ema12 - ema26
-    macd_sig = macd.ewm(span=9, adjust=False).mean()
-    macd_hist = macd - macd_sig
-
+    macd = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
+    macd_hist = macd - macd.ewm(span=9, adjust=False).mean()
     delta = close.diff()
     gain = delta.clip(lower=0).rolling(14).mean()
     loss = (-delta.clip(upper=0)).rolling(14).mean()
-    rs = gain / loss.replace(0, 1e-9)
-    rsi = 100 - (100 / (1 + rs))
-
+    rsi = 100 - (100 / (1 + gain / loss.replace(0, 1e-9)))
     tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
     atr = tr.rolling(14).mean()
-    atr_val = float(atr.iloc[-1]) if not pd.isna(atr.iloc[-1]) else float((high.iloc[-1] - low.iloc[-1]))
-
-    up_move = high.diff()
-    down_move = -low.diff()
+    atr_val = float(atr.iloc[-1]) if not pd.isna(atr.iloc[-1]) else float(high.iloc[-1] - low.iloc[-1])
+    up_move, down_move = high.diff(), -low.diff()
     plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
     minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
     plus_di = 100 * (plus_dm.rolling(14).mean() / atr.replace(0, 1e-9))
     minus_di = 100 * (minus_dm.rolling(14).mean() / atr.replace(0, 1e-9))
-    dx = (100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, 1e-9))
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, 1e-9)
     adx = dx.rolling(14).mean()
-
-    vol_avg = vol.rolling(20).mean().replace(0, 1e-9)
-    vol_ratio = float(vol.iloc[-1] / vol_avg.iloc[-1]) if not pd.isna(vol_avg.iloc[-1]) else 1.0
     pct_1h = ((float(close.iloc[-1]) - float(close.iloc[-2])) / float(close.iloc[-2])) * 100 if len(close) >= 2 else 0.0
-
     return {
-        "price": float(close.iloc[-1]),
-        "ema9": float(ema9.iloc[-1]),
-        "ema21": float(ema21.iloc[-1]),
-        "ema50": float(ema50.iloc[-1]),
-        "ema200": float(ema200.iloc[-1]),
-        "rsi": float(rsi.iloc[-1]),
-        "atr": atr_val,
-        "adx": float(adx.iloc[-1]) if not pd.isna(adx.iloc[-1]) else 20.0,
-        "macd_hist": float(macd_hist.iloc[-1]),
-        "vol_ratio": vol_ratio,
-        "pct_change": pct_1h
+        "price": float(close.iloc[-1]), "ema9": float(ema9.iloc[-1]), "ema21": float(ema21.iloc[-1]),
+        "ema50": float(ema50.iloc[-1]), "ema200": float(ema200.iloc[-1]), "rsi": float(rsi.iloc[-1]),
+        "atr": atr_val, "adx": float(adx.iloc[-1]) if not pd.isna(adx.iloc[-1]) else 20.0,
+        "macd_hist": float(macd_hist.iloc[-1]), "pct_change": pct_1h,
     }
+
 
 class TradeSignal(BaseModel):
     action: str = Field(description="BUY, SELL, or HOLD")
@@ -142,24 +173,22 @@ class TradeSignal(BaseModel):
     news_sentiment: str = Field(description="BULLISH, BEARISH, or NEUTRAL")
     reason: str = Field(description="Max 4 words sharp futures setup reason")
 
+
 def quant_mtf_engine(m15, h1, h4):
-    """Multi-Timeframe (4H + 1H + 15m) A+ Futures Engine"""
     bull_15m = m15["ema9"] > m15["ema21"] and 42 <= m15["rsi"] <= 74
     bull_1h = h1["price"] > h1["ema21"] and h1["macd_hist"] > 0
     bear_15m = m15["ema9"] < m15["ema21"] and 26 <= m15["rsi"] <= 58
     bear_1h = h1["price"] < h1["ema21"] and h1["macd_hist"] < 0
-
     if bull_15m and bull_1h and h1["adx"] >= 18:
-        conf = 88 if h4["price"] > h4["ema50"] else 80
-        return "BUY", conf, "BULLISH", "4H+1H+15m Bull Align"
-    elif bear_15m and bear_1h and h1["adx"] >= 18:
-        conf = 88 if h4["price"] < h4["ema50"] else 80
-        return "SELL", conf, "BEARISH", "4H+1H+15m Bear Align"
+        return "BUY", (88 if h4["price"] > h4["ema50"] else 80), "BULLISH", "4H+1H+15m Bull Align"
+    if bear_15m and bear_1h and h1["adx"] >= 18:
+        return "SELL", (88 if h4["price"] < h4["ema50"] else 80), "BEARISH", "4H+1H+15m Bear Align"
     return "HOLD", 52, "NEUTRAL", "Awaiting MTF Cross"
+
 
 def get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime):
     api_key = os.environ.get("GEMINI_API_KEY", "")
-    if not api_key:
+    if not api_key or genai is None:
         return quant_mtf_engine(m15, h1, h4)
     news_txt = " | ".join(headlines) if headlines else "No breaking headlines"
     try:
@@ -173,41 +202,34 @@ def get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime):
             "Rules: BUY if 15m EMA9>EMA21 & 1H MACD>0 & ADX>=18. SELL if 15m EMA9<EMA21 & 1H MACD<0 & ADX>=18. Confidence 78-94 on clean setup."
         )
         res = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=TradeSignal,
-                temperature=0.1,
-            ),
-        )
+            model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"), contents=prompt,
+            config=types.GenerateContentConfig(response_mime_type="application/json",
+                                               response_schema=TradeSignal, temperature=0.1))
         data = json.loads(res.text)
         act = data.get("action", "HOLD").upper()
-        conf = int(data.get("confidence", 0))
         if act == "HOLD":
             return quant_mtf_engine(m15, h1, h4)
-        return act, conf, data.get("news_sentiment", "NEUTRAL").upper(), data.get("reason", "MTF A+ Setup")
-    except Exception:
+        return act, int(data.get("confidence", 0)), data.get("news_sentiment", "NEUTRAL").upper(), data.get("reason", "MTF A+ Setup")
+    except Exception as e:
+        print("AI error:", e)
         return quant_mtf_engine(m15, h1, h4)
 
+
 def log_trade(row):
-    df = pd.DataFrame([row])
-    header = not os.path.exists(CSV_FILE)
-    df.to_csv(CSV_FILE, mode="a", header=header, index=False)
+    pd.DataFrame([row]).to_csv(CSV_FILE, mode="a", header=not os.path.exists(CSV_FILE), index=False)
+
 
 def main():
     usd_inr = get_usd_inr()
     state = load_state()
+    reqs = load_close_requests()
     today = now_ist.strftime("%Y-%m-%d")
     if state.get("last_day") != today:
-        state["daily_pnl"] = 0.0
-        state["last_day"] = today
-        state["loss_streak"] = 0
+        state["daily_pnl"], state["last_day"], state["loss_streak"] = 0.0, today, 0
 
     market_cards = []
     now_ts = time.time()
-    btc_dumping = False
-    btc_regime = "NORMAL"
+    btc_dumping, btc_regime = False, "NORMAL"
 
     for pair in PAIRS:
         sym = pair.replace("-USD", "")
@@ -219,14 +241,12 @@ def main():
             if df15.empty or df1h.empty:
                 continue
             df4h_res = df4h.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
-            m15 = compute_indicators(df15)
-            h1 = compute_indicators(df1h)
+            m15, h1 = compute_indicators(df15), compute_indicators(df1h)
             h4 = compute_indicators(df4h_res) if len(df4h_res) > 50 else h1
 
             if pair == "BTC-USD":
                 if h1["pct_change"] <= -1.8:
-                    btc_dumping = True
-                    btc_regime = f"DUMPING ({h1['pct_change']:.2f}%)"
+                    btc_dumping, btc_regime = True, f"DUMPING ({h1['pct_change']:.2f}%)"
                 elif h1["pct_change"] >= 1.5:
                     btc_regime = f"SURGING (+{h1['pct_change']:.2f}%)"
 
@@ -236,7 +256,8 @@ def main():
             overall_bias = "BULL" if (t_4h == "BULL" and t_1h == "BULL") else ("BEAR" if (t_4h == "BEAR" and t_1h == "BEAR") else t_15m)
 
             headlines = get_live_news(pair)
-            spot_inr = m15["price"] * usd_inr
+            live_usd = get_live_usd(sym)
+            spot_inr = (live_usd if live_usd else m15["price"]) * usd_inr
             atr_inr = max(m15["atr"] * usd_inr, spot_inr * 0.0025)
             atr_pct = (atr_inr / spot_inr) * 100
 
@@ -269,40 +290,33 @@ def main():
                         pos["sl"] = min(pos["sl"], zero_loss_be, chandelier_sl)
                     hit_sl = spot_inr >= pos["sl"]
 
+                def book_partial(frac, tag):
+                    bq = pos["qty"] * frac
+                    fee = (exit_fill * bq) * EFFECTIVE_FEE
+                    realized = ((exit_fill - pos["entry"]) * bq if side == "LONG" else (pos["entry"] - exit_fill) * bq) - fee
+                    state["capital"] += realized
+                    state["daily_pnl"] += realized
+                    state["total_fees"] += fee
+                    state["gross_profit"] += max(realized, 0)
+                    state["wins"] += 1
+                    state["total_trades"] += 1
+                    pos["qty"] -= bq
+                    pos["margin"] *= (1 - frac)
+                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"{tag} {side}",
+                               "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+
                 if roe_pct >= 5.0 and not pos["tp1_done"]:
-                    book_qty = pos["qty"] * 0.40
-                    fee = (exit_fill * book_qty) * EFFECTIVE_FEE
-                    realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
-                    state["capital"] += realized
-                    state["daily_pnl"] += realized
-                    state["total_fees"] += fee
-                    state["gross_profit"] += max(realized, 0)
-                    state["wins"] += 1
-                    state["total_trades"] += 1
-                    pos["qty"] -= book_qty
-                    pos["margin"] *= 0.60
-                    pos["sl"] = zero_loss_be
+                    book_partial(0.40, "TP1")
+                    pos["sl"] = max(pos["sl"], zero_loss_be) if side == "LONG" else min(pos["sl"], zero_loss_be)
                     pos["tp1_done"] = True
-                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"TP1 {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
-
                 if roe_pct >= 10.0 and not pos["tp2_done"]:
-                    book_qty = pos["qty"] * 0.50
-                    fee = (exit_fill * book_qty) * EFFECTIVE_FEE
-                    realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
-                    state["capital"] += realized
-                    state["daily_pnl"] += realized
-                    state["total_fees"] += fee
-                    state["gross_profit"] += max(realized, 0)
-                    state["wins"] += 1
-                    state["total_trades"] += 1
-                    pos["qty"] -= book_qty
-                    pos["margin"] *= 0.50
+                    book_partial(0.50, "TP2")
                     pos["tp2_done"] = True
-                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"TP2 {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
 
+                manual = is_close_requested(reqs.get(pair, []), pos)
                 stale_exit = (hours_open >= 6.0 and abs(roe_pct) < 1.5)
 
-                if hit_sl or stale_exit:
+                if hit_sl or stale_exit or manual:
                     fee = (exit_fill * pos["qty"]) * EFFECTIVE_FEE
                     realized = ((exit_fill - pos["entry"]) * pos["qty"] if side == "LONG" else (pos["entry"] - exit_fill) * pos["qty"]) - fee
                     state["capital"] += realized
@@ -314,9 +328,16 @@ def main():
                         state["gross_profit"] += realized
                     else:
                         state["gross_loss"] += abs(realized)
-                        state["cooldown"][pair] = now_ts + 1800
-                    exit_tag = "TIME" if stale_exit and not hit_sl else ("LOCK" if realized > 0 else "SL")
-                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"{exit_tag} {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+                        if not manual:
+                            state["cooldown"][pair] = now_ts + 1800
+                    if manual:
+                        exit_tag = "MANUAL"
+                    elif stale_exit and not hit_sl:
+                        exit_tag = "TIME"
+                    else:
+                        exit_tag = "LOCK" if realized > 0 else "SL"
+                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"{exit_tag} {side}",
+                               "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
                     del state["positions"][pair]
                     status_text = f"CLOSED ({realized:+.0f}₹)"
                 else:
@@ -347,14 +368,11 @@ def main():
                             state["daily_pnl"] -= entry_fee
                             state["total_fees"] += entry_fee
                             state["positions"][pair] = {
-                                "pair": pair, "sym": sym, "label": label,
-                                "side": "LONG", "margin": margin_alloc, "entry": entry_fill,
-                                "peak": entry_fill, "qty": qty,
-                                "sl": entry_fill - sl_dist, "tp1": tp1_p,
-                                "tp1_done": False, "tp2_done": False,
-                                "opened_ts": now_ts, "reason": reason
-                            }
-                            log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"OPEN LONG ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
+                                "pair": pair, "sym": sym, "label": label, "side": "LONG", "margin": margin_alloc,
+                                "entry": entry_fill, "peak": entry_fill, "qty": qty, "sl": entry_fill - sl_dist,
+                                "tp1": tp1_p, "tp1_done": False, "tp2_done": False, "opened_ts": now_ts, "reason": reason}
+                            log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"OPEN LONG ({conf}%)",
+                                       "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
                             status_text = f"ACTIVE LONG ({conf}%)"
                     elif action == "SELL" and conf >= 72 and len(state["positions"]) < 3:
                         entry_fill = spot_inr * (1 - SLIPPAGE_RATE)
@@ -364,156 +382,132 @@ def main():
                         state["daily_pnl"] -= entry_fee
                         state["total_fees"] += entry_fee
                         state["positions"][pair] = {
-                            "pair": pair, "sym": sym, "label": label,
-                            "side": "SHORT", "margin": margin_alloc, "entry": entry_fill,
-                            "peak": entry_fill, "qty": qty,
-                            "sl": entry_fill + sl_dist, "tp1": tp1_p,
-                            "tp1_done": False, "tp2_done": False,
-                            "opened_ts": now_ts, "reason": reason
-                        }
-                        log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"OPEN SHORT ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
+                            "pair": pair, "sym": sym, "label": label, "side": "SHORT", "margin": margin_alloc,
+                            "entry": entry_fill, "peak": entry_fill, "qty": qty, "sl": entry_fill + sl_dist,
+                            "tp1": tp1_p, "tp1_done": False, "tp2_done": False, "opened_ts": now_ts, "reason": reason}
+                        log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"OPEN SHORT ({conf}%)",
+                                   "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
                         status_text = f"ACTIVE SHORT ({conf}%)"
                     else:
                         status_text = f"{action} ({conf}%) • {reason}"
 
             market_cards.append({
-                "pair": pair, "sym": sym, "label": label,
-                "price": round(spot_inr, 4),
-                "rsi": round(m15["rsi"], 1),
-                "adx": round(h1["adx"], 1),
-                "macd": round(h1["macd_hist"], 2),
-                "t4h": t_4h, "t1h": t_1h, "t15m": t_15m,
-                "bias": overall_bias,
-                "status": status_text
-            })
+                "pair": pair, "sym": sym, "label": label, "price": round(spot_inr, 4),
+                "rsi": round(m15["rsi"], 1), "adx": round(h1["adx"], 1), "macd": round(h1["macd_hist"], 2),
+                "t4h": t_4h, "t1h": t_1h, "t15m": t_15m, "bias": overall_bias, "status": status_text})
         except Exception as e:
-            market_cards.append({"pair": pair, "sym": sym, "label": label, "price": 0, "rsi": 0, "adx": 0, "macd": 0, "t4h": "-", "t1h": "-", "t15m": "-", "bias": "ERR", "status": str(e)[:18]})
+            print("Pair error", pair, e)
+            market_cards.append({"pair": pair, "sym": sym, "label": label, "price": 0, "rsi": 0, "adx": 0, "macd": 0,
+                                 "t4h": "-", "t1h": "-", "t15m": "-", "bias": "ERR", "status": str(e)[:18]})
 
+    cleanup_close_requests(reqs, state)
     save_state(state)
 
     win_rate = (state["wins"] / state["total_trades"] * 100) if state["total_trades"] > 0 else 0.0
     profit_factor = (state["gross_profit"] / max(state["gross_loss"], 1.0)) if state["gross_profit"] > 0 else 0.0
 
+    import html as _h
     rows_html = ""
     if os.path.exists(CSV_FILE):
         tdf = pd.read_csv(CSV_FILE).tail(15).iloc[::-1]
         for _, r in tdf.iterrows():
             c = "#00ff9d" if r["pnl"] >= 0 else "#ff4d6d"
-            fee_val = r.get("fees", 0.0)
-            t_short = str(r["time"])[-5:]
-            rows_html += f"<tr><td>{t_short}</td><td><b>{r['pair']}</b></td><td>{r['side']}</td><td>₹{r['price']:,.2f}</td><td style='color:#94a3b8'>₹{fee_val:.2f}</td><td style='color:{c}'>{r['pnl']:+.2f}</td></tr>"
+            rows_html += (f"<tr><td>{_h.escape(str(r['time'])[-5:])}</td><td><b>{_h.escape(str(r['pair']))}</b></td>"
+                          f"<td>{_h.escape(str(r['side']))}</td><td>₹{r['price']:,.2f}</td>"
+                          f"<td style='color:#94a3b8'>₹{r.get('fees', 0.0):.2f}</td><td style='color:{c}'>{r['pnl']:+.2f}</td></tr>")
     if not rows_html:
         rows_html = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting MTF A+ Signal...</td></tr>"
 
-    boot_payload = json.dumps({
-        "usd_inr": usd_inr,
-        "capital": state["capital"],
-        "daily_pnl": state["daily_pnl"],
-        "total_fees": state["total_fees"],
-        "wins": state["wins"],
-        "total_trades": state["total_trades"],
-        "win_rate": round(win_rate, 1),
-        "profit_factor": round(profit_factor, 2),
-        "btc_regime": btc_regime,
-        "positions": state["positions"],
-        "cards": market_cards,
-        "sync_ts": int(now_ts * 1000)
-    })
+    boot = json.dumps({
+        "usd_inr": usd_inr, "capital": state["capital"], "daily_pnl": state["daily_pnl"],
+        "total_fees": state["total_fees"], "wins": state["wins"], "total_trades": state["total_trades"],
+        "win_rate": round(win_rate, 1), "profit_factor": round(profit_factor, 2), "btc_regime": btc_regime,
+        "positions": state["positions"], "cards": market_cards, "sync_ts": int(now_ts * 1000)})
 
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
-<title>SAIF'S APEXQUANT // v17.2_inr_pro</title>
+    page = (HTML_TEMPLATE.replace("__BOOT__", boot).replace("__ROWS__", rows_html)
+            .replace("__VERSION__", VERSION).replace("__FEE__", str(EFFECTIVE_FEE))
+            .replace("__SLIP__", str(SLIPPAGE_RATE)).replace("__CLOCK__", now_ist.strftime('%I:%M:%S %p')))
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(page)
+    print(f"ApexQuant {VERSION} updated. capital={state['capital']:.2f} open={len(state['positions'])}")
+
+
+HTML_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>SAIF'S APEXQUANT // __VERSION__</title>
 <style>
-*{{box-sizing:border-box}}
-html,body{{max-width:100vw;overflow-x:hidden}}
-body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:10px}}
-.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;gap:6px}}
-.title{{font-size:13.5px;font-weight:900;color:#00ff9d;letter-spacing:0.2px}}
-.sub{{font-size:9.5px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:5px}}
-.dot{{width:7px;height:7px;border-radius:50%;background:#00ff9d;display:inline-block;box-shadow:0 0 8px #00ff9d;animation:pulse 0.8s infinite}}
-@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:0.25}}}}
-.hdr-right{{display:flex;align-items:center;gap:5px}}
-.clock{{font-size:9.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}}
-.sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 10px #00ff9d44}}
-.sync-btn:active{{transform:scale(0.94)}}
-.tok-btn{{background:#0f172a;color:#f59e0b;border:1px solid #f59e0b55;border-radius:8px;padding:6px 7px;font-size:9.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}}
-.tok-btn.ok{{color:#00ff9d;border-color:#00ff9d55}}
-.sec{{font-size:10px;font-weight:800;color:#38bdf8;letter-spacing:0.4px;margin:12px 0 7px;display:flex;justify-content:space-between;align-items:center}}
-.grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}}
-.card{{background:#0b111e;border:1px solid #1e293b;border-radius:11px;padding:9px;min-width:0;overflow:hidden;transition:border-color 0.12s,transform 0.1s;cursor:pointer}}
-.card:active{{transform:scale(0.98)}}
-.row{{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:4px}}
-.price{{font-size:15px;font-weight:800;color:#fff;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 0.1s}}
-.flash-up{{color:#00ff9d !important}}
-.flash-dn{{color:#ff4d6d !important}}
-.meta{{font-size:9.5px;color:#94a3b8;margin-bottom:3px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.mtf-bar{{display:flex;gap:3px;margin:4px 0;flex-wrap:wrap}}
-.mtf-pill{{font-size:8.5px;font-weight:800;padding:2px 4px;border-radius:4px;background:#0f172a;border:1px solid #1e293b}}
-.bull-p{{color:#00ff9d;border-color:#00ff9d44}}
-.bear-p{{color:#ff4d6d;border-color:#ff4d6d44}}
-.badge{{display:block;font-size:9px;font-weight:700;padding:4px 6px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.lock-tag{{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:8px;font-weight:800;padding:1px 4px;border-radius:4px;margin-left:2px}}
-.tabs{{display:flex;gap:4px;overflow-x:auto;padding-bottom:5px;margin-bottom:5px}}
-.tab-btn{{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}}
-.tab-btn.active{{background:#00ff9d;color:#05080f;border-color:#00ff9d}}
-.tf-btn{{background:#0f172a;color:#38bdf8;border:1px solid #1e293b;border-radius:6px;padding:3px 7px;font-size:9.5px;font-weight:800;cursor:pointer}}
-.tf-btn.active{{background:#38bdf8;color:#05080f;border-color:#38bdf8}}
-.close-btn{{margin-top:5px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:5px;font-size:9.5px;font-weight:800;cursor:pointer}}
-.tbl-wrap{{width:100%;overflow-x:auto;border-radius:10px;border:1px solid #1e293b}}
-table{{width:100%;border-collapse:collapse;background:#0b111e;font-size:9.5px}}
-th,td{{padding:6px 4px;text-align:left;border-bottom:1px solid #1e293b;white-space:nowrap}}
-th{{color:#94a3b8;background:#070b14}}
-#toast{{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#00ff9d;border:1px solid #00ff9d;padding:7px 14px;border-radius:8px;font-size:10.5px;font-weight:800;z-index:999;display:none;box-shadow:0 4px 16px #000000aa}}
-</style>
-</head>
+*{box-sizing:border-box}
+html,body{max-width:100vw;overflow-x:hidden}
+body{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:10px}
+.header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;gap:6px}
+.title{font-size:13.5px;font-weight:900;color:#00ff9d}
+.sub{font-size:9.5px;color:#38bdf8;margin-top:3px}
+.hdr-right{display:flex;align-items:center;gap:5px}
+.clock{font-size:9.5px;background:#0f172a;padding:5px 7px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}
+.sync-btn{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:900;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.tok-btn{background:#0f172a;color:#f59e0b;border:1px solid #f59e0b55;border-radius:8px;padding:6px 7px;font-size:9.5px;font-weight:900;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.tok-btn.ok{color:#00ff9d;border-color:#00ff9d55}
+.sec{font-size:10px;font-weight:800;color:#38bdf8;margin:12px 0 7px;display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.card{background:#0b111e;border:1px solid #1e293b;border-radius:11px;padding:9px;min-width:0;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:4px}
+.price{font-size:15px;font-weight:800;color:#fff;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:9.5px;color:#94a3b8;margin-bottom:3px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtf-bar{display:flex;gap:3px;margin:4px 0;flex-wrap:wrap}
+.mtf-pill{font-size:8.5px;font-weight:800;padding:2px 4px;border-radius:4px;background:#0f172a;border:1px solid #1e293b}
+.bull-p{color:#00ff9d;border-color:#00ff9d44}.bear-p{color:#ff4d6d;border-color:#ff4d6d44}
+.badge{display:block;font-size:9px;font-weight:700;padding:4px 6px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lock-tag{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:8px;font-weight:800;padding:1px 4px;border-radius:4px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:5px;margin-bottom:5px}
+.tab-btn{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:800;white-space:nowrap}
+.tab-btn.active{background:#00ff9d;color:#05080f;border-color:#00ff9d}
+.tf-btn{background:#0f172a;color:#38bdf8;border:1px solid #1e293b;border-radius:6px;padding:3px 7px;font-size:9.5px;font-weight:800}
+.tf-btn.active{background:#38bdf8;color:#05080f;border-color:#38bdf8}
+.close-btn{margin-top:5px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:7px;font-size:10px;font-weight:800}
+.close-btn[disabled]{color:#f59e0b;border-color:#f59e0b55}
+.tbl-wrap{width:100%;overflow-x:auto;border-radius:10px;border:1px solid #1e293b}
+table{width:100%;border-collapse:collapse;background:#0b111e;font-size:9.5px}
+th,td{padding:6px 4px;text-align:left;border-bottom:1px solid #1e293b;white-space:nowrap}
+th{color:#94a3b8;background:#070b14}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#00ff9d;border:1px solid #00ff9d;padding:7px 14px;border-radius:8px;font-size:10.5px;font-weight:800;z-index:999;display:none;max-width:92vw}
+</style></head>
 <body>
 <div id="toast"></div>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v17.2_inr_pro</div>
-    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR MODE • 0.04% FEE • 0% TDS</span></div>
+    <div class="title">SAIF'S APEXQUANT // __VERSION__</div>
+    <div class="sub" id="ws-status">PAPER • INR • 0.04% FEE</div>
   </div>
   <div class="hdr-right">
-    <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p')}<br>IST</div>
+    <div class="clock" id="clk">__CLOCK__<br>IST</div>
     <button class="tok-btn" id="tok-btn" onclick="configureGitHubToken()"><span>🔑</span><span>CLOUD</span></button>
     <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
   </div>
 </div>
 
 <div class="grid">
-  <div class="card" style="cursor:default">
-    <div class="meta">TOTAL EQUITY (<span id="net-roi">+0.00%</span>)</div>
-    <div class="price" style="color:#00ff9d" id="total-eq">₹{state['capital']:,.2f}</div>
-    <div class="meta">Unr: <span id="unr-pnl">+0.00 ₹</span> | ₹{usd_inr:.2f}</div>
-  </div>
-  <div class="card" style="cursor:default">
-    <div class="meta">MARGIN & WALLET (5X)</div>
-    <div class="meta" style="color:#f59e0b;font-weight:700">Used: <span id="used-margin">₹0.00</span></div>
-    <div class="meta" style="color:#00ff9d;font-weight:700">Free: <span id="free-wallet">₹{state['capital']:,.2f}</span></div>
-    <div class="meta">Slots: <span id="slot-count">0/3</span> | Isolated</div>
-  </div>
-  <div class="card" style="cursor:default">
-    <div class="meta">DAILY P&L (0.04% FEE)</div>
-    <div class="price" id="daily-pnl">{state['daily_pnl']:+.2f} ₹</div>
-    <div class="meta">BTC: {btc_regime} | Fee: ₹<span id="total-fees">{state['total_fees']:.2f}</span></div>
-  </div>
-  <div class="card" style="cursor:default">
-    <div class="meta">WIN RATE (<span id="trade-count">{state['total_trades']}</span> trades)</div>
-    <div class="price" id="wr-pf">{win_rate:.0f}% / {profit_factor:.2f}x</div>
-    <div class="meta" style="color:#00ff9d" id="tick-badge">LTE Live • Tick #0</div>
-  </div>
+  <div class="card"><div class="meta">TOTAL EQUITY (<span id="net-roi">+0.00%</span>)</div>
+    <div class="price" style="color:#00ff9d" id="total-eq">-</div>
+    <div class="meta">Unr: <span id="unr-pnl">+0.00 ₹</span> | <span id="fx"></span></div></div>
+  <div class="card"><div class="meta">MARGIN &amp; WALLET (5X)</div>
+    <div class="meta" style="color:#f59e0b;font-weight:700">Used: <span id="used-margin">-</span></div>
+    <div class="meta" style="color:#00ff9d;font-weight:700">Free: <span id="free-wallet">-</span></div>
+    <div class="meta">Slots: <span id="slot-count">0/3</span> | Isolated</div></div>
+  <div class="card"><div class="meta">DAILY P&amp;L (BOT, REALIZED)</div>
+    <div class="price" id="daily-pnl">-</div>
+    <div class="meta"><span id="btc-reg"></span> | Fee: ₹<span id="total-fees">-</span></div></div>
+  <div class="card"><div class="meta">WIN RATE (<span id="trade-count">0</span> trades)</div>
+    <div class="price" id="wr-pf">-</div>
+    <div class="meta" style="color:#00ff9d" id="tick-badge">connecting...</div></div>
 </div>
 
-<div class="sec">
-  <span>INR LIVE CHART (<span id="active-chart-lbl">BTC/INR • 15m</span>)</span>
+<div class="sec"><span>INR CHART (<span id="active-chart-lbl">BTC/INR • 15m</span>)</span>
   <div style="display:flex;gap:4px">
-    <button class="tf-btn active" id="tf-15" onclick="switchTF('15', '15m')">15m</button>
-    <button class="tf-btn" id="tf-60" onclick="switchTF('60', '1H')">1H</button>
-    <button class="tf-btn" id="tf-240" onclick="switchTF('240', '4H')">4H</button>
-  </div>
-</div>
+    <button class="tf-btn active" id="tf-15" onclick="switchTF('15','15m')">15m</button>
+    <button class="tf-btn" id="tf-60" onclick="switchTF('60','1H')">1H</button>
+    <button class="tf-btn" id="tf-240" onclick="switchTF('240','4H')">4H</button>
+  </div></div>
 <div class="tabs" id="chart-tabs">
   <button class="tab-btn active" onclick="switchChart('BTC')">BTC/INR</button>
   <button class="tab-btn" onclick="switchChart('ETH')">ETH/INR</button>
@@ -522,500 +516,248 @@ th{{color:#94a3b8;background:#070b14}}
   <button class="tab-btn" onclick="switchChart('XRP')">XRP/INR</button>
   <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
-<div class="card" style="padding:0;overflow:hidden;height:270px;margin-bottom:10px;cursor:default">
-  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT*FX_IDC%3AUSDINR&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+<div class="card" style="padding:0;height:270px;margin-bottom:10px">
+  <iframe id="tv-frame" style="width:100%;height:100%;border:0"></iframe>
 </div>
 
-<div class="sec"><span>ACTIVE 5X INR TRADES</span><span style="font-size:9px;color:#00ff9d">TAP FOR CHART</span></div>
+<div class="sec"><span>ACTIVE 5X INR TRADES</span><span style="font-size:9px;color:#94a3b8">BOT = single source of truth</span></div>
 <div class="grid" id="active-grid"></div>
 
-<div class="sec"><span>4H • 1H • 15m INR SCANNER</span><span style="font-size:9px;color:#94a3b8">LIVE MTF</span></div>
+<div class="sec"><span>4H • 1H • 15m INR SCANNER</span></div>
 <div class="grid" id="scanner-grid"></div>
 
-<div class="sec">COINDCX 0.04% INR FUTURES LEDGER</div>
-<div class="tbl-wrap">
-  <table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill</th><th>Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body">{rows_html}</tbody></table>
-</div>
+<div class="sec">LEDGER (BOT)</div>
+<div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill</th><th>Fee</th><th>Net P&amp;L</th></tr></thead>
+<tbody id="ledger-body">__ROWS__</tbody></table></div>
 
 <script>
-const BOOT = {boot_payload};
-const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
-const EFF_FEE = 0.0004;
-const GH_OWNER = "msaif063-sudo";
-const GH_REPO = "apex-quant-terminal";
-
-let livePrices = {{}};
-let curSym = "BTC";
-let curTF = "15";
-let curTFLabel = "15m";
-let tickCounter = 0;
-let execLock = false;
-
-const STORAGE_KEY = "apex_rt_state_v17";
+const BOOT = __BOOT__;
+const SYMS = ["BTC","ETH","SOL","TRX","XRP","BNB"];
+const EFF_FEE = __FEE__, SLIP = __SLIP__, LEV = 5;
+const GH_OWNER = "msaif063-sudo", GH_REPO = "apex-quant-terminal", GH_BRANCH = "main";
+const GH_WORKFLOW = "apex.yml";
 const TOKEN_KEY = "apex_gh_pat_v17";
-const CLOSED_IDS_KEY = "apex_manual_closed_v17";
+const PEND_KEY = "apex_pending_close_v18";
 
-let savedRT = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-let manualClosedMap = JSON.parse(localStorage.getItem(CLOSED_IDS_KEY) || "{{}}");
+let livePrices = {}, lastTickTs = 0, tickCounter = 0, tickSrc = "-";
+let curSym = "BTC", curTF = "15", curTFLabel = "15m", lastTv = "", lastSig = "";
+let pending = {};
+try { pending = JSON.parse(localStorage.getItem(PEND_KEY) || "{}"); } catch (e) { pending = {}; }
+for (const k of Object.keys(pending)) {
+  const p = BOOT.positions[k];
+  if (!p || Math.abs(p.opened_ts - pending[k]) > 0.01) delete pending[k];
+}
+try { localStorage.setItem(PEND_KEY, JSON.stringify(pending)); } catch (e) {}
 
-// Remove from manualClosedMap once backend also closes that exact position
-for (const k of Object.keys(manualClosedMap)) {{
-  if (!BOOT.positions[k] || BOOT.positions[k].opened_ts !== manualClosedMap[k]) {{
-    delete manualClosedMap[k];
-  }}
-}}
-localStorage.setItem(CLOSED_IDS_KEY, JSON.stringify(manualClosedMap));
-
-let initialPositions = JSON.parse(JSON.stringify(BOOT.positions));
-for (const k of Object.keys(manualClosedMap)) {{
-  delete initialPositions[k];
-}}
-
-let rtState = (savedRT && savedRT.sync_ts === BOOT.sync_ts) ? savedRT : {{
-  sync_ts: BOOT.sync_ts,
-  capital: BOOT.capital,
-  daily_pnl: BOOT.daily_pnl,
-  total_fees: BOOT.total_fees,
-  wins: BOOT.wins,
-  total_trades: BOOT.total_trades,
-  positions: initialPositions,
-  closed_logs: []
-}};
-
-// Ensure any previously closed position stays closed even if savedRT existed
-for (const k of Object.keys(manualClosedMap)) {{
-  delete rtState.positions[k];
-}}
-
-function showToast(msg, isErr = false) {{
+function fmtINR(v) {
+  const d = Math.abs(v) >= 1000 ? 2 : 4;
+  return "₹" + v.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: d});
+}
+function showToast(msg, isErr) {
   const t = document.getElementById("toast");
   t.innerText = msg;
   t.style.color = isErr ? "#ff4d6d" : "#00ff9d";
   t.style.borderColor = isErr ? "#ff4d6d" : "#00ff9d";
   t.style.display = "block";
-  setTimeout(() => {{ t.style.display = "none"; }}, 3500);
-}}
-
-function updateTokenBadge() {{
-  const btn = document.getElementById("tok-btn");
-  if (localStorage.getItem(TOKEN_KEY)) {{
-    btn.classList.add("ok");
-    btn.innerHTML = "<span>☁️</span><span>SYNCED</span>";
-  }} else {{
-    btn.classList.remove("ok");
-    btn.innerHTML = "<span>🔑</span><span>CLOUD</span>";
-  }}
-}}
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.style.display = "none"; }, 4000);
+}
+function updateTokenBadge() {
+  const b = document.getElementById("tok-btn");
+  const has = !!localStorage.getItem(TOKEN_KEY);
+  b.classList.toggle("ok", has);
+  b.innerHTML = has ? "<span>☁️</span><span>SYNCED</span>" : "<span>🔑</span><span>CLOUD</span>";
+}
 updateTokenBadge();
-
-function configureGitHubToken() {{
-  const existing = localStorage.getItem(TOKEN_KEY) || "";
-  const val = prompt("Paste GitHub Fine-Grained Token (Contents: Read & Write) for instant cloud close:\\n(Leave blank to clear)", existing);
-  if (val === null) return;
-  if (val.trim() === "") {{
-    localStorage.removeItem(TOKEN_KEY);
-    showToast("Cloud Token Removed", true);
-  }} else {{
-    localStorage.setItem(TOKEN_KEY, val.trim());
-    showToast("Cloud Sync Token Saved!");
-  }}
+function configureGitHubToken() {
+  const cur = localStorage.getItem(TOKEN_KEY) || "";
+  const v = prompt("GitHub fine-grained token paste karo (sirf is repo ka: Contents RW + Actions RW). Khali = hata do:", cur);
+  if (v === null) return;
+  if (v.trim() === "") { localStorage.removeItem(TOKEN_KEY); showToast("Token hata diya", true); }
+  else { localStorage.setItem(TOKEN_KEY, v.trim()); showToast("Token save ho gaya"); }
   updateTokenBadge();
-}}
+}
+function hardRefreshSystem() {
+  const u = new URL(window.location.href);
+  u.searchParams.set("sync", Date.now());
+  window.location.href = u.toString();
+}
 
-function saveRT() {{
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(rtState));
-}}
-
-function hardRefreshSystem() {{
-  localStorage.removeItem(STORAGE_KEY);
-  const url = new URL(window.location.href);
-  url.searchParams.set("sync", Date.now());
-  window.location.href = url.toString();
-}}
-
-async function pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr) {{
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (!token) {{
-    showToast("Closed locally (Set 🔑 CLOUD token for server sync)", true);
-    return;
-  }}
-  showToast(`Syncing ${{pairKey.replace('-USD','')}} close to GitHub...`);
-  try {{
-    const headers = {{
-      "Authorization": `Bearer ${{token}}`,
-      "Accept": "application/vnd.github+json",
-      "Content-Type": "application/json"
-    }};
-    const stRes = await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_state.json`, {{ headers, cache: "no-store" }});
-    if (!stRes.ok) throw new Error("GitHub Auth/Fetch Failed");
-    const stMeta = await stRes.json();
-    const stObj = JSON.parse(decodeURIComponent(escape(atob(stMeta.content.replace(/\\n/g, "")))));
-
-    if (stObj.positions && stObj.positions[pairKey]) {{
-      delete stObj.positions[pairKey];
-      stObj.capital = (stObj.capital || 100000) + realized;
-      stObj.daily_pnl = (stObj.daily_pnl || 0) + realized;
-      stObj.total_fees = (stObj.total_fees || 0) + fee;
-      stObj.total_trades = (stObj.total_trades || 0) + 1;
-      if (realized > 0) {{
-        stObj.wins = (stObj.wins || 0) + 1;
-        stObj.gross_profit = (stObj.gross_profit || 0) + realized;
-      }} else {{
-        stObj.gross_loss = (stObj.gross_loss || 0) + Math.abs(realized);
-      }}
-      const updatedStateB64 = btoa(unescape(encodeURIComponent(JSON.stringify(stObj, null, 2))));
-      const putRes = await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_state.json`, {{
-        method: "PUT",
-        headers,
-        body: JSON.stringify({{
-          message: `Cloud Close ${{pairKey}} (${{realized >= 0 ? '+' : ''}}${{realized.toFixed(2)}} INR)`,
-          content: updatedStateB64,
-          sha: stMeta.sha
-        }})
-      }});
-      if (!putRes.ok) throw new Error("State Update Rejected");
-    }}
-
-    const csvRes = await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_trades.csv`, {{ headers, cache: "no-store" }});
-    if (csvRes.ok) {{
-      const csvMeta = await csvRes.json();
-      let csvText = decodeURIComponent(escape(atob(csvMeta.content.replace(/\\n/g, ""))));
-      if (!csvText.endsWith("\\n")) csvText += "\\n";
-      const label = pairKey.replace("-USD", "/INR");
-      csvText += `${{nowStr}},${{label}},${{fullAction}},${{exitFill.toFixed(2)}},${{fee.toFixed(2)}},${{realized.toFixed(2)}}\\n`;
-      const updatedCsvB64 = btoa(unescape(encodeURIComponent(csvText)));
-      await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_trades.csv`, {{
-        method: "PUT",
-        headers,
-        body: JSON.stringify({{
-          message: `Log Close ${{label}}`,
-          content: updatedCsvB64,
-          sha: csvMeta.sha
-        }})
-      }});
-    }}
-    showToast(`☁️ ${{pairKey.replace('-USD','')}} Closed on GitHub Server!`);
-  }} catch (err) {{
-    showToast("Cloud Sync Error: " + err.message, true);
-  }}
-}}
-
-function fmtINR(v) {{
-  if (v >= 1000) return "₹" + v.toLocaleString('en-IN', {{minimumFractionDigits: 2, maximumFractionDigits: 2}});
-  return "₹" + v.toLocaleString('en-IN', {{minimumFractionDigits: 2, maximumFractionDigits: 4}});
-}}
-
-function reloadTVChart() {{
-  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR • ${{curTFLabel}}`;
-  const inrFormula = encodeURIComponent(`BINANCE:${{curSym}}USDT*FX_IDC:USDINR`);
-  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${{inrFormula}}&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
-  const frame = document.getElementById("tv-frame");
-  if (frame.src !== tvUrl) frame.src = tvUrl;
-}}
-
-function switchChart(sym) {{
-  curSym = sym;
-  document.querySelectorAll(".tab-btn").forEach(b => {{
-    b.classList.toggle("active", b.innerText.startsWith(sym));
-  }});
-  reloadTVChart();
-}}
-
-function switchTF(tfVal, tfLbl) {{
-  curTF = tfVal;
-  curTFLabel = tfLbl;
+function reloadTV() {
+  document.getElementById("active-chart-lbl").innerText = curSym + "/INR • " + curTFLabel;
+  const sym = encodeURIComponent("BINANCE:" + curSym + "USDT*FX_IDC:USDINR");
+  const url = "https://s.tradingview.com/widgetembed/?symbol=" + sym + "&interval=" + curTF +
+    "&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0";
+  if (url !== lastTv) { lastTv = url; document.getElementById("tv-frame").src = url; }
+}
+function switchChart(s) {
+  curSym = s;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.innerText.startsWith(s)));
+  reloadTV();
+}
+function switchTF(v, l) {
+  curTF = v; curTFLabel = l;
   document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("tf-" + tfVal).classList.add("active");
-  reloadTVChart();
-}}
+  document.getElementById("tf-" + v).classList.add("active");
+  reloadTV();
+}
 
-function renderScanner() {{
-  const grid = document.getElementById("scanner-grid");
-  grid.innerHTML = BOOT.cards.map(c => {{
-    const p = livePrices[c.sym] || c.price;
+async function requestClose(key) {
+  const pos = BOOT.positions[key];
+  if (!pos || pending[key]) return;
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) { showToast("Pehle 🔑 CLOUD token set karo", true); return; }
+  if (!confirm("Close request bhejein: " + key.replace("-USD", "") + " ?")) return;
+  const sym = key.replace("-USD", "");
+  const path = "actions/close_" + sym + "_" + Math.round(pos.opened_ts) + ".json";
+  const headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Content-Type": "application/json"};
+  const payload = JSON.stringify({pair: key, opened_ts: pos.opened_ts, requested_at: new Date().toISOString()});
+  showToast("Request bhej raha hoon...");
+  try {
+    const r = await fetch("https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path, {
+      method: "PUT", headers,
+      body: JSON.stringify({message: "Close request " + sym, content: btoa(payload), branch: GH_BRANCH})
+    });
+    if (!r.ok && r.status !== 422) throw new Error("GitHub " + r.status);
+    pending[key] = pos.opened_ts;
+    try { localStorage.setItem(PEND_KEY, JSON.stringify(pending)); } catch (e) {}
+    lastSig = "";
+    showToast("Request save. Bot jaldi band karega.");
+    try {
+      const d = await fetch("https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/actions/workflows/" + GH_WORKFLOW + "/dispatches",
+        {method: "POST", headers, body: JSON.stringify({ref: GH_BRANCH})});
+      if (d.ok) showToast("Bot run trigger ho gaya, 1-2 min mein band hoga");
+    } catch (e) {}
+  } catch (err) {
+    showToast("Request fail: " + err.message, true);
+  }
+}
+
+function setPrice(sym, usd, src) {
+  livePrices[sym] = usd * BOOT.usd_inr;
+  lastTickTs = Date.now(); tickCounter++; tickSrc = src;
+}
+function startWS() {
+  try {
+    const ws = new WebSocket("wss://stream.binance.com/stream?streams=" + SYMS.map(s => s.toLowerCase() + "usdt@ticker").join("/"));
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.data && m.data.s) setPrice(m.data.s.replace("USDT", ""), parseFloat(m.data.c), "WS");
+    };
+    ws.onclose = () => setTimeout(startWS, 3000);
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  } catch (e) {}
+}
+async function pollRest() {
+  if (Date.now() - lastTickTs < 5000) return;
+  try {
+    const q = encodeURIComponent(JSON.stringify(SYMS.map(s => s + "USDT")));
+    const r = await fetch("https://api.binance.com/api/v3/ticker/price?symbols=" + q, {cache: "no-store"});
+    if (r.ok) { (await r.json()).forEach(i => setPrice(i.symbol.replace("USDT", ""), parseFloat(i.price), "REST")); return; }
+  } catch (e) {}
+  await Promise.all(SYMS.map(async s => {
+    try {
+      const r = await fetch("https://api.coinbase.com/v2/prices/" + s + "-USD/spot", {cache: "no-store"});
+      setPrice(s, parseFloat((await r.json()).data.amount), "CB");
+    } catch (e) {}
+  }));
+}
+
+function renderScanner() {
+  document.getElementById("scanner-grid").innerHTML = BOOT.cards.map(c => {
     const bCol = c.bias === "BULL" ? "#00ff9d" : "#ff4d6d";
-    const c4 = c.t4h === "BULL" ? "bull-p" : "bear-p";
-    const c1 = c.t1h === "BULL" ? "bull-p" : "bear-p";
-    const c15 = c.t15m === "BULL" ? "bull-p" : "bear-p";
-    return `
-      <div class="card" onclick="switchChart('${{c.sym}}')">
-        <div class="row"><b>${{c.label}}</b><span style="color:${{bCol}};font-size:9.5px;font-weight:900">${{c.bias}}</span></div>
-        <div class="price" id="px-${{c.sym}}">${{fmtINR(p)}}</div>
-        <div class="mtf-bar">
-          <span class="mtf-pill ${{c4}}">4H:${{c.t4h}}</span>
-          <span class="mtf-pill ${{c1}}">1H:${{c.t1h}}</span>
-          <span class="mtf-pill ${{c15}}">15m:${{c.t15m}}</span>
-        </div>
-        <div class="meta">RSI:${{c.rsi}} | ADX:${{c.adx}}</div>
-        <div class="badge" title="${{c.status}}">${{c.status}}</div>
-      </div>`;
-  }}).join("");
-}}
+    const cl = t => t === "BULL" ? "bull-p" : "bear-p";
+    return '<div class="card" onclick="switchChart(\'' + c.sym + '\')">' +
+      '<div class="row"><b>' + c.label + '</b><span style="color:' + bCol + ';font-size:9.5px;font-weight:900">' + c.bias + '</span></div>' +
+      '<div class="price" id="px-' + c.sym + '">' + fmtINR(c.price) + '</div>' +
+      '<div class="mtf-bar"><span class="mtf-pill ' + cl(c.t4h) + '">4H:' + c.t4h + '</span><span class="mtf-pill ' + cl(c.t1h) + '">1H:' + c.t1h +
+      '</span><span class="mtf-pill ' + cl(c.t15m) + '">15m:' + c.t15m + '</span></div>' +
+      '<div class="meta">RSI:' + c.rsi + ' | ADX:' + c.adx + '</div>' +
+      '<div class="badge">' + c.status + '</div></div>';
+  }).join("");
+}
+function setText(id, v) { const e = document.getElementById(id); if (e) e.innerText = v; }
 
-function bookPartialProfit(pairKey, stage, exitPrice, fraction) {{
-  const pos = rtState.positions[pairKey];
-  if (!pos) return;
-  if (stage === 1 && pos.tp1_done) return;
-  if (stage === 2 && pos.tp2_done) return;
+function renderAll() {
+  let unr = 0, used = 0;
+  const keys = Object.keys(BOOT.positions);
+  const calc = {};
+  keys.forEach(k => {
+    const p = BOOT.positions[k], sym = p.sym || k.replace("-USD", "");
+    const cur = livePrices[sym] || p.entry;
+    const fill = p.side === "LONG" ? cur * (1 - SLIP) : cur * (1 + SLIP);
+    const gross = p.side === "LONG" ? (fill - p.entry) * p.qty : (p.entry - fill) * p.qty;
+    const net = gross - fill * p.qty * EFF_FEE;
+    const roe = ((p.side === "LONG" ? fill - p.entry : p.entry - fill) / p.entry) * 100 * LEV;
+    const slHit = p.side === "LONG" ? cur <= p.sl : cur >= p.sl;
+    calc[k] = {sym, cur, net, roe, slHit};
+    unr += net; used += p.margin;
+  });
 
-  if (stage === 1) pos.tp1_done = true;
-  if (stage === 2) pos.tp2_done = true;
+  const sig = keys.map(k => k + ":" + (pending[k] ? 1 : 0)).join("|");
+  const grid = document.getElementById("active-grid");
+  if (sig !== lastSig) {
+    lastSig = sig;
+    if (!keys.length) {
+      grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:10.5px">Scanning 4H • 1H • 15m INR setups...</div>';
+    } else {
+      grid.innerHTML = keys.map(k => {
+        const p = BOOT.positions[k], c = calc[k], sCol = p.side === "LONG" ? "#00ff9d" : "#f59e0b";
+        const lock = (p.side === "LONG" ? p.sl >= p.entry * 1.0014 : p.sl <= p.entry * 0.9986) ? '<span class="lock-tag">LOCKED</span>' : "";
+        const tgt = !p.tp1_done ? ["TP1 (+5%)", p.side === "LONG" ? p.entry * 1.01 : p.entry * 0.99]
+                  : !p.tp2_done ? ["TP2 (+10%)", p.side === "LONG" ? p.entry * 1.02 : p.entry * 0.98] : ["TRAIL", p.sl];
+        const pend = !!pending[k];
+        return '<div class="card" style="border-color:' + sCol + '">' +
+          '<div class="row"><b>' + c.sym + '/INR</b><span style="color:' + sCol + ';font-size:10px;font-weight:800">' + p.side + ' 5x</span></div>' +
+          '<div class="price" id="a-pnl-' + k + '">-</div>' +
+          '<div class="meta">Live: <b id="a-live-' + k + '">-</b></div>' +
+          '<div class="meta">Entry: ' + fmtINR(p.entry) + '</div>' +
+          '<div class="meta" style="color:#38bdf8">SL: ' + fmtINR(p.sl) + ' ' + lock + '</div>' +
+          '<div class="meta">' + tgt[0] + ': ' + fmtINR(tgt[1]) + '</div>' +
+          '<div class="meta" id="a-flag-' + k + '" style="color:#f59e0b"></div>' +
+          '<button class="close-btn" ' + (pend ? 'disabled' : '') + ' onclick="requestClose(\'' + k + '\')">' +
+          (pend ? 'CLOSE REQUESTED ⏳' : 'REQUEST CLOSE') + '</button></div>';
+      }).join("");
+    }
+  }
+  keys.forEach(k => {
+    const c = calc[k], el = document.getElementById("a-pnl-" + k);
+    if (el) { el.innerText = (c.net >= 0 ? "+" : "") + c.net.toFixed(2) + " ₹ (" + (c.roe >= 0 ? "+" : "") + c.roe.toFixed(1) + "%)"; el.style.color = c.net >= 0 ? "#00ff9d" : "#ff4d6d"; }
+    setText("a-live-" + k, fmtINR(c.cur));
+    setText("a-flag-" + k, pending[k] ? "Bot agle run mein band karega" : (c.slHit ? "⚠️ SL touch: bot agle run mein band karega" : ""));
+  });
 
-  const side = pos.side;
-  const exitFill = side === "LONG" ? exitPrice * 0.99975 : exitPrice * 1.00025;
-  const bookQty = pos.qty * fraction;
-  const fee = (exitFill * bookQty) * EFF_FEE;
-  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * bookQty : (pos.entry - exitFill) * bookQty;
-  const realized = rawPnl - fee;
+  SYMS.forEach(s => { if (livePrices[s]) setText("px-" + s, fmtINR(livePrices[s])); });
 
-  rtState.capital += realized;
-  rtState.daily_pnl += realized;
-  rtState.total_fees += fee;
-  rtState.wins += 1;
-  rtState.total_trades += 1;
+  const eq = BOOT.capital + unr, roi = ((eq - 100000) / 100000) * 100;
+  setText("total-eq", fmtINR(eq));
+  setText("net-roi", (roi >= 0 ? "+" : "") + roi.toFixed(2) + "%");
+  const u = document.getElementById("unr-pnl");
+  u.innerText = (unr >= 0 ? "+" : "") + unr.toFixed(2) + " ₹"; u.style.color = unr >= 0 ? "#00ff9d" : "#ff4d6d";
+  setText("fx", "$1=₹" + BOOT.usd_inr.toFixed(2));
+  setText("used-margin", fmtINR(used));
+  setText("free-wallet", fmtINR(Math.max(BOOT.capital - used, 0)));
+  setText("slot-count", keys.length + "/3");
+  const d = document.getElementById("daily-pnl");
+  d.innerText = (BOOT.daily_pnl >= 0 ? "+" : "") + BOOT.daily_pnl.toFixed(2) + " ₹"; d.style.color = BOOT.daily_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
+  setText("btc-reg", "BTC: " + BOOT.btc_regime);
+  setText("total-fees", BOOT.total_fees.toFixed(2));
+  setText("trade-count", BOOT.total_trades);
+  setText("wr-pf", Math.round(BOOT.win_rate) + "% / " + BOOT.profit_factor.toFixed(2) + "x");
+  setText("tick-badge", Date.now() - lastTickTs < 6000 ? "Live " + tickSrc + " • #" + tickCounter : "price feed rukka hua");
+}
 
-  pos.qty -= bookQty;
-  pos.margin *= (1 - fraction);
-  pos.sl = side === "LONG" ? Math.max(pos.sl, pos.entry * 1.0014) : Math.min(pos.sl, pos.entry * 0.9986);
-
-  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false, hour:'2-digit', minute:'2-digit'}});
-  rtState.closed_logs.unshift({{
-    time: nowStr,
-    pair: pos.label || pairKey.replace("-USD", "/INR"),
-    side: `TP${{stage}} ${{side}}`,
-    price: exitFill.toFixed(2),
-    fee: fee.toFixed(2),
-    pnl: realized.toFixed(2)
-  }});
-  saveRT();
-  renderLedger();
-}}
-
-function closePositionInstant(pairKey, reasonTag, exitPrice) {{
-  const pos = rtState.positions[pairKey];
-  if (!pos || pos.closing) return;
-  pos.closing = true;
-
-  const side = pos.side;
-  const exitFill = side === "LONG" ? exitPrice * 0.99975 : exitPrice * 1.00025;
-  const fee = (exitFill * pos.qty) * EFF_FEE;
-  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
-  const realized = rawPnl - fee;
-
-  rtState.capital += realized;
-  rtState.daily_pnl += realized;
-  rtState.total_fees += fee;
-  rtState.total_trades += 1;
-  if (realized > 0) rtState.wins += 1;
-
-  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false, hour:'2-digit', minute:'2-digit'}});
-  const fullAction = `${{reasonTag}} ${{side}}`;
-  rtState.closed_logs.unshift({{
-    time: nowStr,
-    pair: pos.label || pairKey.replace("-USD", "/INR"),
-    side: fullAction,
-    price: exitFill.toFixed(2),
-    fee: fee.toFixed(2),
-    pnl: realized.toFixed(2)
-  }});
-
-  if (pos.opened_ts) {{
-    manualClosedMap[pairKey] = pos.opened_ts;
-    localStorage.setItem(CLOSED_IDS_KEY, JSON.stringify(manualClosedMap));
-  }}
-
-  delete rtState.positions[pairKey];
-  saveRT();
-  renderLedger();
-  pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr);
-}}
-
-const BASE_LEDGER_HTML = document.getElementById("ledger-body").innerHTML;
-function renderLedger() {{
-  const tbody = document.getElementById("ledger-body");
-  const extraRows = rtState.closed_logs.map(r => {{
-    const pVal = parseFloat(r.pnl);
-    const col = pVal >= 0 ? "#00ff9d" : "#ff4d6d";
-    return `<tr><td>${{r.time}}</td><td><b>${{r.pair}}</b></td><td>${{r.side}}</td><td>₹${{r.price}}</td><td style="color:#94a3b8">₹${{r.fee}}</td><td style="color:${{col}}">${{pVal>=0?'+':''}}${{r.pnl}}</td></tr>`;
-  }}).join("");
-  tbody.innerHTML = extraRows + BASE_LEDGER_HTML;
-}}
-
-function updateRealtimeMetrics() {{
-  if (execLock) return;
-  execLock = true;
-  try {{
-    let unrTotal = 0;
-    let usedMargin = 0;
-    const posKeys = Object.keys(rtState.positions);
-    const activeGrid = document.getElementById("active-grid");
-
-    if (posKeys.length === 0) {{
-      activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:10.5px;cursor:default">Scanning 4H • 1H • 15m INR Setups (Zero-Loss Shield Ready)...</div>';
-    }} else {{
-      let cardsOut = "";
-      for (const key of posKeys) {{
-        const pos = rtState.positions[key];
-        if (!pos) continue;
-        const sym = pos.sym || key.replace("-USD", "");
-        const curPx = livePrices[sym] || pos.entry;
-        const exitFill = pos.side === "LONG" ? curPx * 0.99975 : curPx * 1.00025;
-        const roe = ((pos.side === "LONG" ? (exitFill - pos.entry) : (pos.entry - exitFill)) / pos.entry) * 100 * 5.0;
-
-        const zeroLossBE = pos.side === "LONG" ? pos.entry * 1.0014 : pos.entry * 0.9986;
-        let isZeroLossLocked = false;
-        if (roe >= 2.5) {{
-          if (pos.side === "LONG" && pos.sl < zeroLossBE) {{ pos.sl = zeroLossBE; saveRT(); }}
-          if (pos.side === "SHORT" && pos.sl > zeroLossBE) {{ pos.sl = zeroLossBE; saveRT(); }}
-        }}
-        if ((pos.side === "LONG" && pos.sl >= zeroLossBE) || (pos.side === "SHORT" && pos.sl <= zeroLossBE)) {{
-          isZeroLossLocked = true;
-        }}
-
-        if (roe >= 5.0 && !pos.tp1_done) {{
-          bookPartialProfit(key, 1, curPx, 0.40);
-          continue;
-        }}
-        if (roe >= 10.0 && !pos.tp2_done) {{
-          bookPartialProfit(key, 2, curPx, 0.50);
-          continue;
-        }}
-
-        if (pos.side === "LONG" && curPx <= pos.sl) {{
-          closePositionInstant(key, isZeroLossLocked ? "LOCK" : "SL", curPx);
-          continue;
-        }}
-        if (pos.side === "SHORT" && curPx >= pos.sl) {{
-          closePositionInstant(key, isZeroLossLocked ? "LOCK" : "SL", curPx);
-          continue;
-        }}
-
-        const gross = pos.side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
-        const estFee = (exitFill * pos.qty) * EFF_FEE;
-        const netPnl = gross - estFee;
-
-        unrTotal += netPnl;
-        usedMargin += pos.margin;
-
-        const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
-        const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
-        const nextTargetLbl = !pos.tp1_done ? "TP1 (+5%)" : (!pos.tp2_done ? "TP2 (+10%)" : "TRAIL");
-        const nextTargetPx = !pos.tp1_done
-          ? (pos.side === "LONG" ? pos.entry * 1.01 : pos.entry * 0.99)
-          : (pos.side === "LONG" ? pos.entry * 1.02 : pos.entry * 0.98);
-        const lockBadge = isZeroLossLocked ? '<span class="lock-tag">LOCKED</span>' : '';
-
-        cardsOut += `
-          <div class="card" style="border-color:${{sCol}}" onclick="switchChart('${{sym}}')">
-            <div class="row"><b>${{sym}}/INR</b><span style="color:${{sCol}};font-size:10px;font-weight:800">${{pos.side}} 5x</span></div>
-            <div class="price" style="color:${{pCol}}">${{netPnl >= 0 ? '+' : ''}}${{netPnl.toFixed(2)}} ₹ (${{roe >= 0 ? '+' : ''}}${{roe.toFixed(1)}}%)</div>
-            <div class="meta">Live: <b>${{fmtINR(curPx)}}</b></div>
-            <div class="meta">Entry: ${{fmtINR(pos.entry)}}</div>
-            <div class="meta" style="color:#38bdf8">SL: ${{fmtINR(pos.sl)}} ${{lockBadge}}</div>
-            <div class="meta" style="color:#94a3b8">${{nextTargetLbl}}: ${{fmtINR(nextTargetPx)}}</div>
-            <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${{key}}', 'MANUAL', ${{curPx}}); updateRealtimeMetrics();">BOOK / CLOSE NOW</button>
-          </div>`;
-      }}
-      activeGrid.innerHTML = cardsOut;
-    }}
-
-    const totalEq = rtState.capital + unrTotal;
-    const freeWallet = Math.max(rtState.capital - usedMargin, 0);
-    const netRoi = ((totalEq - 100000) / 100000) * 100;
-    const wr = rtState.total_trades > 0 ? (rtState.wins / rtState.total_trades) * 100 : 0;
-
-    document.getElementById("total-eq").innerText = fmtINR(totalEq);
-    document.getElementById("net-roi").innerText = (netRoi >= 0 ? "+" : "") + netRoi.toFixed(2) + "%";
-    const unrEl = document.getElementById("unr-pnl");
-    unrEl.innerText = (unrTotal >= 0 ? "+" : "") + unrTotal.toFixed(2) + " ₹";
-    unrEl.style.color = unrTotal >= 0 ? "#00ff9d" : "#ff4d6d";
-
-    document.getElementById("used-margin").innerText = fmtINR(usedMargin);
-    document.getElementById("free-wallet").innerText = fmtINR(freeWallet);
-    document.getElementById("slot-count").innerText = `${{Object.keys(rtState.positions).length}}/3`;
-
-    const dpEl = document.getElementById("daily-pnl");
-    dpEl.innerText = (rtState.daily_pnl >= 0 ? "+" : "") + rtState.daily_pnl.toFixed(2) + " ₹";
-    dpEl.style.color = rtState.daily_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
-    document.getElementById("total-fees").innerText = rtState.total_fees.toFixed(2);
-    document.getElementById("trade-count").innerText = rtState.total_trades;
-    document.getElementById("wr-pf").innerText = `${{wr.toFixed(0)}}% / ${{BOOT.profit_factor.toFixed(2)}}x`;
-  }} finally {{
-    execLock = false;
-  }}
-}}
-
-function applyPriceTick(sym, usdtPx, sourceLabel) {{
-  const inrPx = usdtPx * BOOT.usd_inr;
-  const oldPx = livePrices[sym] || inrPx;
-  livePrices[sym] = inrPx;
-  tickCounter++;
-
-  const el = document.getElementById("px-" + sym);
-  if (el) {{
-    el.innerText = fmtINR(inrPx);
-    if (inrPx > oldPx) {{
-      el.classList.remove("flash-dn");
-      el.classList.add("flash-up");
-    }} else if (inrPx < oldPx) {{
-      el.classList.remove("flash-up");
-      el.classList.add("flash-dn");
-    }}
-  }}
-  document.getElementById("tick-badge").innerText = `${{sourceLabel}} • #${{tickCounter}}`;
-  updateRealtimeMetrics();
-}}
-
-BOOT.cards.forEach(c => {{ livePrices[c.sym] = c.price; }});
-renderScanner();
-renderLedger();
-updateRealtimeMetrics();
-
-function startWebSocketStream() {{
-  try {{
-    const streams = SYMS.map(s => s.toLowerCase() + "usdt@ticker").join("/");
-    const ws = new WebSocket("wss://stream.binance.com/stream?streams=" + streams);
-    ws.onopen = () => {{
-      document.getElementById("ws-status").innerText = "100% INR WEBSOCKET LIVE • 0.04% FEE";
-    }};
-    ws.onmessage = (evt) => {{
-      const msg = JSON.parse(evt.data);
-      if (!msg.data || !msg.data.s) return;
-      const sym = msg.data.s.replace("USDT", "");
-      applyPriceTick(sym, parseFloat(msg.data.c), "WS INR");
-    }};
-    ws.onclose = () => setTimeout(startWebSocketStream, 2000);
-  }} catch (e) {{}}
-}}
-
-const PAIR_QUERY = encodeURIComponent(JSON.stringify(SYMS.map(s => s + "USDT")));
-async function pollLTERestPrices() {{
-  try {{
-    const res = await fetch("https://api.binance.com/api/v3/ticker/price?symbols=" + PAIR_QUERY, {{cache: "no-store"}});
-    if (res.ok) {{
-      const arr = await res.json();
-      arr.forEach(item => {{
-        const sym = item.symbol.replace("USDT", "");
-        applyPriceTick(sym, parseFloat(item.price), "LTE INR");
-      }});
-      document.getElementById("ws-status").innerText = "100% INR REAL-TIME LIVE • 0.04% FEE";
-    }}
-  }} catch (e) {{}}
-}}
-
-startWebSocketStream();
-pollLTERestPrices();
-setInterval(pollLTERestPrices, 800);
-
-setInterval(() => {{
-  const t = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata'}});
-  document.getElementById("clk").innerHTML = t + "<br>IST";
-}}, 1000);
+BOOT.cards.forEach(c => { livePrices[c.sym] = c.price; });
+renderScanner(); reloadTV(); renderAll();
+startWS(); pollRest();
+setInterval(pollRest, 3000);
+setInterval(renderAll, 1000);
+setInterval(() => {
+  document.getElementById("clk").innerHTML = new Date().toLocaleTimeString("en-IN", {timeZone: "Asia/Kolkata"}) + "<br>IST";
+}, 1000);
 </script>
 </body></html>"""
-    with open("index.html", "w") as f:
-        f.write(html)
-    print("ApexQuant v17.2 Pure INR Pro Updated Successfully!")
+
 
 if __name__ == "__main__":
     main()
