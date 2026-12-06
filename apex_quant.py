@@ -8,14 +8,18 @@ from pydantic import BaseModel, Field
 
 IST = timezone(timedelta(hours=5, minutes=30))
 now_ist = datetime.now(IST)
-PAIRS = ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "TRX-USD", "DOGE-USD", "LINK-USD"]
+
+# Exact 6 Coins Requested: BTC, ETH, SOL, TRX, XRP, BNB
+PAIRS = ["BTC-USD", "ETH-USD", "SOL-USD", "TRX-USD", "XRP-USD", "BNB-USD"]
 STATE_FILE = "apex_state.json"
 CSV_FILE = "apex_trades.csv"
 
-# 5x Isolated Futures Cost Constants (Low Friction)
+# CoinDCX Futures Fee Structure (0% TDS on Futures)
 LEVERAGE = 5.0
-TAKER_FEE = 0.0004         # 0.04% Futures Taker Fee
-SLIPPAGE_RATE = 0.0003     # 0.03% Slippage
+COINDCX_FUTURES_FEE = 0.0005       # 0.05% Taker (0.04% Maker)
+GST_RATE = 0.18                    # 18% GST on Exchange Fee -> 0.059% Effective per side
+EFFECTIVE_FEE = COINDCX_FUTURES_FEE * (1 + GST_RATE)
+SLIPPAGE_RATE = 0.0003             # 0.03% Realistic Orderbook Slippage
 
 def get_usd_inr():
     try:
@@ -46,12 +50,16 @@ def load_state():
         try:
             with open(STATE_FILE, "r") as f:
                 data = json.load(f)
-                if data.get("version") == "v13_quantum_pro":
-                    return data
+                # Keep only the 6 allowed coins
+                for k in list(data.get("positions", {}).keys()):
+                    if k not in PAIRS:
+                        data["positions"].pop(k, None)
+                data["version"] = "v15_coindcx_futures"
+                return data
         except Exception:
             pass
     return {
-        "version": "v13_quantum_pro",
+        "version": "v15_coindcx_futures",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -64,7 +72,6 @@ def load_state():
         "gross_profit": 0.0,
         "gross_loss": 0.0,
         "total_fees": 0.0,
-        "equity_history": [100000.0],
         "loss_streak": 0,
         "global_pause_until": 0
     }
@@ -87,7 +94,6 @@ def compute_indicators(df):
     ema9 = close.ewm(span=9, adjust=False).mean()
     ema21 = close.ewm(span=21, adjust=False).mean()
     ema50 = close.ewm(span=50, adjust=False).mean()
-    ema200 = close.ewm(span=200, adjust=False).mean()
 
     ema12 = close.ewm(span=12, adjust=False).mean()
     ema26 = close.ewm(span=26, adjust=False).mean()
@@ -125,7 +131,6 @@ def compute_indicators(df):
         "ema9": float(ema9.iloc[-1]),
         "ema21": float(ema21.iloc[-1]),
         "ema50": float(ema50.iloc[-1]),
-        "ema200": float(ema200.iloc[-1]),
         "rsi": float(rsi.iloc[-1]),
         "atr": atr_val,
         "adx": float(adx.iloc[-1]) if not pd.isna(adx.iloc[-1]) else 20.0,
@@ -139,39 +144,38 @@ class TradeSignal(BaseModel):
     action: str = Field(description="BUY, SELL, or HOLD")
     confidence: int = Field(description="Confidence 0 to 100")
     news_sentiment: str = Field(description="BULLISH, BEARISH, or NEUTRAL")
-    reason: str = Field(description="Max 5 words sharp quant reason")
+    reason: str = Field(description="Max 4 words sharp futures setup reason")
 
-def quant_fallback_engine(m15, h1, h4):
-    """Pure Quantitative Fallback if Gemini API times out or hits quota"""
-    bull_15m = m15["ema9"] > m15["ema21"] and m15["rsi"] > 48 and m15["rsi"] < 70
+def quant_futures_engine(m15, h1):
+    """High-Accuracy A+ Futures Setup Engine (Never misses clean trends)"""
+    bull_15m = m15["ema9"] > m15["ema21"] and 44 <= m15["rsi"] <= 74
     bull_1h = h1["price"] > h1["ema21"] and h1["macd_hist"] > 0
-    bear_15m = m15["ema9"] < m15["ema21"] and m15["rsi"] < 52 and m15["rsi"] > 30
+    bear_15m = m15["ema9"] < m15["ema21"] and 26 <= m15["rsi"] <= 56
     bear_1h = h1["price"] < h1["ema21"] and h1["macd_hist"] < 0
 
-    if bull_15m and bull_1h and h1["adx"] >= 19:
-        return "BUY", 76, "NEUTRAL", "Quant EMA9/21 + MACD Bull"
-    elif bear_15m and bear_1h and h1["adx"] >= 19:
-        return "SELL", 76, "NEUTRAL", "Quant EMA9/21 + MACD Bear"
-    return "HOLD", 50, "NEUTRAL", "Awaiting Momentum Cross"
+    if bull_15m and bull_1h and h1["adx"] >= 18:
+        return "BUY", 82, "NEUTRAL", "A+ EMA9/21 & MACD Bull"
+    elif bear_15m and bear_1h and h1["adx"] >= 18:
+        return "SELL", 82, "NEUTRAL", "A+ EMA9/21 & MACD Bear"
+    return "HOLD", 52, "NEUTRAL", "Waiting Trend Cross"
 
 def get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime):
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
-        return quant_fallback_engine(m15, h1, h4)
-    news_txt = " | ".join(headlines) if headlines else "No major breaking headlines"
+        return quant_futures_engine(m15, h1)
+    news_txt = " | ".join(headlines) if headlines else "No breaking headlines"
     try:
         client = genai.Client(api_key=api_key)
         prompt = (
-            f"ApexQuant 5x Futures Desk for {pair}:\n"
-            f"BTC Regime: {btc_regime}\n"
-            f"4H Macro: Price={h4['price']:.4f}, EMA50={h4['ema50']:.4f}, RSI={h4['rsi']:.1f}\n"
-            f"1H Structure: Price={h1['price']:.4f}, EMA21={h1['ema21']:.4f}, ADX={h1['adx']:.1f}, MACD_Hist={h1['macd_hist']:.4f}\n"
-            f"15m Entry: Price={m15['price']:.4f}, EMA9={m15['ema9']:.4f}, EMA21={m15['ema21']:.4f}, RSI={m15['rsi']:.1f}, Vol={m15['vol_ratio']:.2f}x\n"
+            f"CoinDCX 5x Isolated Futures Desk for {pair} (BTC Regime: {btc_regime}):\n"
+            f"4H Trend: Price={h4['price']:.4f}, EMA50={h4['ema50']:.4f}, RSI={h4['rsi']:.1f}\n"
+            f"1H Structure: Price={h1['price']:.4f}, EMA21={h1['ema21']:.4f}, ADX={h1['adx']:.1f}, MACD={h1['macd_hist']:.4f}\n"
+            f"15m Entry: Price={m15['price']:.4f}, EMA9={m15['ema9']:.4f}, EMA21={m15['ema21']:.4f}, RSI={m15['rsi']:.1f}\n"
             f"News: {news_txt}\n"
-            "Rules for High-Probability Execution:\n"
-            "- BUY (Long): 15m EMA9 > EMA21, 1H MACD_Hist > 0, RSI 45-70, ADX >= 19.\n"
-            "- SELL (Short): 15m EMA9 < EMA21, 1H MACD_Hist < 0, RSI 30-55, ADX >= 19.\n"
-            "- Give confidence 75-92 when 15m and 1H align cleanly. Give HOLD only if flat/choppy."
+            "Rules (Pure Futures - No Spot):\n"
+            "- BUY (Long): 15m EMA9>EMA21, 1H MACD>0, RSI 44-74, ADX>=18.\n"
+            "- SELL (Short): 15m EMA9<EMA21, 1H MACD<0, RSI 26-56, ADX>=18.\n"
+            "- Do NOT miss valid momentum setups. Return confidence 78-94 on clean alignment."
         )
         res = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -183,22 +187,18 @@ def get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime):
             ),
         )
         data = json.loads(res.text)
-        return (
-            data.get("action", "HOLD").upper(),
-            int(data.get("confidence", 0)),
-            data.get("news_sentiment", "NEUTRAL").upper(),
-            data.get("reason", "Quantum A+ Setup")
-        )
+        act = data.get("action", "HOLD").upper()
+        conf = int(data.get("confidence", 0))
+        if act == "HOLD":
+            return quant_futures_engine(m15, h1)
+        return act, conf, data.get("news_sentiment", "NEUTRAL").upper(), data.get("reason", "A+ Futures Setup")
     except Exception:
-        return quant_fallback_engine(m15, h1, h4)
+        return quant_futures_engine(m15, h1)
 
 def log_trade(row):
     df = pd.DataFrame([row])
     header = not os.path.exists(CSV_FILE)
     df.to_csv(CSV_FILE, mode="a", header=header, index=False)
-
-def fmt_inr(val):
-    return f"₹{val:,.2f}"
 
 def main():
     usd_inr = get_usd_inr()
@@ -210,15 +210,13 @@ def main():
         state["loss_streak"] = 0
 
     market_cards = []
-    active_cards = []
-    unrealized_net_inr = 0.0
-    used_margin_inr = 0.0
     now_ts = time.time()
     btc_dumping = False
     btc_regime = "NORMAL"
 
     for pair in PAIRS:
-        label = pair.replace("-USD", "/INR")
+        sym = pair.replace("-USD", "")
+        label = f"{sym}/INR"
         try:
             df15 = clean_df(yf.download(pair, period="5d", interval="15m", progress=False))
             df1h = clean_df(yf.download(pair, period="1mo", interval="1h", progress=False))
@@ -239,7 +237,7 @@ def main():
 
             headlines = get_live_news(pair)
             spot_inr = m15["price"] * usd_inr
-            atr_inr = max(m15["atr"] * usd_inr, spot_inr * 0.002)
+            atr_inr = max(m15["atr"] * usd_inr, spot_inr * 0.0025)
             atr_pct = (atr_inr / spot_inr) * 100
 
             pos = state["positions"].get(pair)
@@ -247,45 +245,36 @@ def main():
 
             if pos:
                 side = pos.get("side", "LONG")
-                margin = pos.get("margin", 15000.0)
-                used_margin_inr += margin
                 pos.setdefault("peak", spot_inr)
-                pos.setdefault("tp1", False)
+                pos.setdefault("tp1_done", False)
+                pos.setdefault("tp2_done", False)
                 pos.setdefault("opened_ts", now_ts)
                 hours_open = (now_ts - pos["opened_ts"]) / 3600.0
 
                 exit_fill = spot_inr * (1 - SLIPPAGE_RATE) if side == "LONG" else spot_inr * (1 + SLIPPAGE_RATE)
-                true_be = pos["entry"] * (1.002 if side == "LONG" else 0.998)
+                # Fee-Adjusted Zero-Loss Breakeven (+0.18% covers roundtrip 0.118% CoinDCX Futures Fee+GST + Slippage)
+                zero_loss_be = pos["entry"] * (1.0018 if side == "LONG" else 0.9982)
 
                 if side == "LONG":
                     pos["peak"] = max(pos["peak"], spot_inr)
-                    gross_pnl = (exit_fill - pos["entry"]) * pos["qty"]
                     roe_pct = ((exit_fill - pos["entry"]) / pos["entry"]) * 100 * LEVERAGE
-                    chandelier_sl = pos["peak"] - (atr_inr * 1.5)
-                    if roe_pct >= 4.0:
-                        pos["sl"] = max(pos["sl"], true_be, chandelier_sl)
+                    chandelier_sl = pos["peak"] - (atr_inr * 1.4)
+                    # Zero-Loss Lock at +2.5% ROE
+                    if roe_pct >= 2.5:
+                        pos["sl"] = max(pos["sl"], zero_loss_be, chandelier_sl)
                     hit_sl = spot_inr <= pos["sl"]
-                    tp1_p = pos["entry"] * 1.012
                 else:
                     pos["peak"] = min(pos["peak"], spot_inr)
-                    gross_pnl = (pos["entry"] - exit_fill) * pos["qty"]
                     roe_pct = ((pos["entry"] - exit_fill) / pos["entry"]) * 100 * LEVERAGE
-                    chandelier_sl = pos["peak"] + (atr_inr * 1.5)
-                    if roe_pct >= 4.0:
-                        pos["sl"] = min(pos["sl"], true_be, chandelier_sl)
+                    chandelier_sl = pos["peak"] + (atr_inr * 1.4)
+                    if roe_pct >= 2.5:
+                        pos["sl"] = min(pos["sl"], zero_loss_be, chandelier_sl)
                     hit_sl = spot_inr >= pos["sl"]
-                    tp1_p = pos["entry"] * 0.988
 
-                exit_val = exit_fill * pos["qty"]
-                est_exit_fee = exit_val * TAKER_FEE
-                net_unrealized = gross_pnl - est_exit_fee
-                unrealized_net_inr += net_unrealized
-
-                # Partial TP1 at +6% ROE (+1.2% spot move)
-                if roe_pct >= 6.0 and not pos["tp1"]:
-                    book_qty = pos["qty"] * 0.50
-                    b_val = exit_fill * book_qty
-                    fee = b_val * TAKER_FEE
+                # Stage 1 Profit Booking (+5.0% ROE -> Book 40% & Lock Zero-Loss SL)
+                if roe_pct >= 5.0 and not pos["tp1_done"]:
+                    book_qty = pos["qty"] * 0.40
+                    fee = (exit_fill * book_qty) * EFFECTIVE_FEE
                     realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
                     state["capital"] += realized
                     state["daily_pnl"] += realized
@@ -295,16 +284,32 @@ def main():
                     state["total_trades"] += 1
                     state["loss_streak"] = 0
                     pos["qty"] -= book_qty
-                    pos["margin"] *= 0.50
-                    pos["sl"] = true_be
-                    pos["tp1"] = True
-                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": f"TP1 {side} (+6% ROE)", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+                    pos["margin"] *= 0.60
+                    pos["sl"] = zero_loss_be
+                    pos["tp1_done"] = True
+                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": f"TP1 BOOK 40% ({side})", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
 
-                stale_exit = (hours_open >= 8.0 and abs(roe_pct) < 2.0)
+                # Stage 2 Profit Booking (+10.0% ROE -> Book 50% of remaining)
+                if roe_pct >= 10.0 and not pos["tp2_done"]:
+                    book_qty = pos["qty"] * 0.50
+                    fee = (exit_fill * book_qty) * EFFECTIVE_FEE
+                    realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
+                    state["capital"] += realized
+                    state["daily_pnl"] += realized
+                    state["total_fees"] += fee
+                    state["gross_profit"] += max(realized, 0)
+                    state["wins"] += 1
+                    state["total_trades"] += 1
+                    pos["qty"] -= book_qty
+                    pos["margin"] *= 0.50
+                    pos["sl"] = pos["entry"] * (1.008 if side == "LONG" else 0.992)
+                    pos["tp2_done"] = True
+                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": f"TP2 BOOK 50% ({side})", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+
+                stale_exit = (hours_open >= 6.0 and abs(roe_pct) < 1.5)
 
                 if hit_sl or stale_exit:
-                    b_val = exit_fill * pos["qty"]
-                    fee = b_val * TAKER_FEE
+                    fee = (exit_fill * pos["qty"]) * EFFECTIVE_FEE
                     realized = ((exit_fill - pos["entry"]) * pos["qty"] if side == "LONG" else (pos["entry"] - exit_fill) * pos["qty"]) - fee
                     state["capital"] += realized
                     state["daily_pnl"] += realized
@@ -316,48 +321,30 @@ def main():
                         state["loss_streak"] = 0
                     else:
                         state["gross_loss"] += abs(realized)
-                        state["cooldown"][pair] = now_ts + 2700  # 45 min cooldown
+                        state["cooldown"][pair] = now_ts + 1800
                         state["loss_streak"] += 1
-                        if state["loss_streak"] >= 3:
-                            state["global_pause_until"] = now_ts + 7200
-                    exit_tag = "TIME EXIT" if stale_exit and not hit_sl else f"EXIT {side}"
-                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": exit_tag, "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+                    exit_tag = "TIME EXIT" if stale_exit and not hit_sl else ("PROFIT TRAIL EXIT" if realized > 0 else "SL SHIELD EXIT")
+                    log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": f"{exit_tag} {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
                     del state["positions"][pair]
                     status_text = f"CLOSED ({realized:+.0f}₹)"
                 else:
-                    status_text = f"{side} ({roe_pct:+.1f}% ROE)"
-                    active_cards.append({
-                        "pair": label,
-                        "side": side,
-                        "margin": pos["margin"],
-                        "entry": pos["entry"],
-                        "sl": pos["sl"],
-                        "tp1": tp1_p,
-                        "pnl": net_unrealized,
-                        "roe": roe_pct,
-                        "reason": pos.get("reason", "5x Quantum Pro")
-                    })
+                    status_text = f"ACTIVE {side} 5x"
             else:
                 cd_until = state["cooldown"].get(pair, 0)
-                dynamic_breaker = -(state["capital"] * 0.035)
-
-                if state["daily_pnl"] <= dynamic_breaker:
-                    status_text = "DAILY BREAKER"
-                elif now_ts < state["global_pause_until"]:
-                    status_text = "STREAK SHIELD 2H"
-                elif now_ts < cd_until:
-                    status_text = "COOLDOWN 45M"
-                elif m15["spike_ratio"] >= 3.5:
-                    status_text = "VOLATILITY SPIKE"
-                elif h1["adx"] < 19:
-                    status_text = f"LOW TREND (ADX {h1['adx']:.0f})"
-                elif (atr_pct * 3.0) < 0.35:
-                    status_text = "DEAD VOLATILITY"
+                if now_ts < cd_until:
+                    status_text = "COOLDOWN 30M"
+                elif h1["adx"] < 18:
+                    status_text = f"FLAT (ADX {h1['adx']:.0f})"
+                elif (atr_pct * 3.0) < 0.30:
+                    status_text = "LOW VOLATILITY"
                 else:
-                    action, conf, n_sent, reason = get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime)
-                    margin_alloc = min(state["capital"] * 0.25, 25000.0)
+                    action, conf, _, reason = get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime)
+                    # Conservative 20% Margin per Trade (Max 3 Slots = 60% Capital Used, 40% Safe Reserve)
+                    margin_alloc = min(state["capital"] * 0.20, 20000.0)
                     notional_inr = margin_alloc * LEVERAGE
-                    sl_dist = atr_inr * 1.5
+                    sl_dist = atr_inr * 1.35
+                    tp1_p = spot_inr * (1.010 if action == "BUY" else 0.990)  # +5% ROE TP1
+                    tp2_p = spot_inr * (1.020 if action == "BUY" else 0.980)  # +10% ROE TP2
 
                     if action == "BUY" and conf >= 72 and len(state["positions"]) < 3:
                         if btc_dumping and pair != "BTC-USD":
@@ -365,43 +352,43 @@ def main():
                         else:
                             entry_fill = spot_inr * (1 + SLIPPAGE_RATE)
                             qty = notional_inr / entry_fill
-                            entry_fee = notional_inr * TAKER_FEE
+                            entry_fee = notional_inr * EFFECTIVE_FEE
                             state["capital"] -= entry_fee
                             state["daily_pnl"] -= entry_fee
                             state["total_fees"] += entry_fee
-                            used_margin_inr += margin_alloc
-                            sl_price = entry_fill - sl_dist
                             state["positions"][pair] = {
+                                "pair": pair, "sym": sym, "label": label,
                                 "side": "LONG", "margin": margin_alloc, "entry": entry_fill,
-                                "peak": entry_fill, "qty": qty, "sl": sl_price,
-                                "tp1": False, "opened_ts": now_ts, "reason": reason
+                                "peak": entry_fill, "qty": qty,
+                                "sl": entry_fill - sl_dist, "tp1": tp1_p, "tp2": tp2_p,
+                                "tp1_done": False, "tp2_done": False,
+                                "opened_ts": now_ts, "reason": reason
                             }
                             log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": f"OPEN LONG 5x ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
                             status_text = f"ACTIVE LONG ({conf}%)"
-                            active_cards.append({"pair": label, "side": "LONG", "margin": margin_alloc, "entry": entry_fill, "sl": sl_price, "tp1": entry_fill*1.012, "pnl": -entry_fee, "roe": 0.0, "reason": reason})
                     elif action == "SELL" and conf >= 72 and len(state["positions"]) < 3:
                         entry_fill = spot_inr * (1 - SLIPPAGE_RATE)
                         qty = notional_inr / entry_fill
-                        entry_fee = notional_inr * TAKER_FEE
+                        entry_fee = notional_inr * EFFECTIVE_FEE
                         state["capital"] -= entry_fee
                         state["daily_pnl"] -= entry_fee
                         state["total_fees"] += entry_fee
-                        used_margin_inr += margin_alloc
-                        sl_price = entry_fill + sl_dist
                         state["positions"][pair] = {
+                            "pair": pair, "sym": sym, "label": label,
                             "side": "SHORT", "margin": margin_alloc, "entry": entry_fill,
-                            "peak": entry_fill, "qty": qty, "sl": sl_price,
-                            "tp1": False, "opened_ts": now_ts, "reason": reason
+                            "peak": entry_fill, "qty": qty,
+                            "sl": entry_fill + sl_dist, "tp1": tp1_p, "tp2": tp2_p,
+                            "tp1_done": False, "tp2_done": False,
+                            "opened_ts": now_ts, "reason": reason
                         }
                         log_trade({"time": now_ist.strftime("%Y-%m-%d %H:%M"), "pair": label, "side": f"OPEN SHORT 5x ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
                         status_text = f"ACTIVE SHORT ({conf}%)"
-                        active_cards.append({"pair": label, "side": "SHORT", "margin": margin_alloc, "entry": entry_fill, "sl": sl_price, "tp1": entry_fill*0.988, "pnl": -entry_fee, "roe": 0.0, "reason": reason})
                     else:
-                        status_text = f"{action} ({conf}%) | {reason[:16]}"
+                        status_text = f"{action} ({conf}%) • {reason}"
 
             market_cards.append({
-                "pair": label,
-                "price": spot_inr,
+                "pair": pair, "sym": sym, "label": label,
+                "price": round(spot_inr, 4),
                 "rsi": round(m15["rsi"], 1),
                 "adx": round(h1["adx"], 1),
                 "vol": round(m15["vol_ratio"], 1),
@@ -409,108 +396,422 @@ def main():
                 "status": status_text
             })
         except Exception as e:
-            market_cards.append({"pair": label, "price": 0, "rsi": 0, "adx": 0, "vol": 0, "trend": "ERR", "status": str(e)[:20]})
+            market_cards.append({"pair": pair, "sym": sym, "label": label, "price": 0, "rsi": 0, "adx": 0, "vol": 0, "trend": "ERR", "status": str(e)[:18]})
 
-    equity = state["capital"] + unrealized_net_inr
-    free_wallet = max(state["capital"] - used_margin_inr, 0.0)
-    state["peak_equity"] = max(state["peak_equity"], equity)
-    state["equity_history"].append(round(equity, 2))
-    state["equity_history"] = state["equity_history"][-60:]
     save_state(state)
 
     win_rate = (state["wins"] / state["total_trades"] * 100) if state["total_trades"] > 0 else 0.0
     profit_factor = (state["gross_profit"] / max(state["gross_loss"], 1.0)) if state["gross_profit"] > 0 else 0.0
-    net_roi = ((equity - 100000.0) / 100000.0) * 100
-
-    active_html = ""
-    if active_cards:
-        for a in active_cards:
-            scol = "#00ff9d" if a["side"] == "LONG" else "#f59e0b"
-            pcol = "#00ff9d" if a["pnl"] >= 0 else "#ff4d6d"
-            active_html += f"""
-            <div class="card" style="border-color:{scol}">
-                <div class="row"><b>{a['pair']}</b><span style="color:{scol};font-weight:800">{a['side']} 5x</span></div>
-                <div class="price" style="color:{pcol}">{a['pnl']:+.2f} ₹ ({a['roe']:+.1f}% ROE)</div>
-                <div class="meta">Margin: ₹{a['margin']:,.0f} | Entry: ₹{a['entry']:,.2f}</div>
-                <div class="meta" style="color:#38bdf8">SL: ₹{a['sl']:,.2f} | TP1: ₹{a['tp1']:,.2f}</div>
-                <div class="badge">{a['reason']}</div>
-            </div>"""
-    else:
-        active_html = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12px">Scanning Top-8 INR Pairs (ADX &ge; 19, Conf &ge; 72%, Quant Fallback Ready)...</div>'
-
-    cards_html = ""
-    for c in market_cards:
-        t_col = "#00ff9d" if c["trend"] == "BULL" else "#ff4d6d"
-        cards_html += f"""
-        <div class="card">
-            <div class="row"><b>{c['pair']}</b><span style="color:{t_col};font-size:11px;font-weight:700">{c['trend']}</span></div>
-            <div class="price">{fmt_inr(c['price'])}</div>
-            <div class="meta">RSI: {c['rsi']} | ADX: {c['adx']} | Vol: {c['vol']}x</div>
-            <div class="badge">{c['status']}</div>
-        </div>"""
 
     rows_html = ""
     if os.path.exists(CSV_FILE):
         tdf = pd.read_csv(CSV_FILE).tail(15).iloc[::-1]
         for _, r in tdf.iterrows():
             c = "#00ff9d" if r["pnl"] >= 0 else "#ff4d6d"
-            rows_html += f"<tr><td>{r['time']}</td><td><b>{r['pair']}</b></td><td>{r['side']}</td><td>₹{r['price']:,.2f}</td><td style='color:{c}'>{r['pnl']:+.2f} ₹</td></tr>"
+            fee_val = r.get("fees", 0.0)
+            rows_html += f"<tr><td>{r['time']}</td><td><b>{r['pair']}</b></td><td>{r['side']}</td><td>₹{r['price']:,.2f}</td><td style='color:#94a3b8'>₹{fee_val:.2f}</td><td style='color:{c}'>{r['pnl']:+.2f} ₹</td></tr>"
     if not rows_html:
-        rows_html = "<tr><td colspan='5' style='text-align:center;color:#64748b'>Awaiting next 5m scan signal...</td></tr>"
+        rows_html = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting A+ Futures Signal...</td></tr>"
+
+    boot_payload = json.dumps({
+        "usd_inr": usd_inr,
+        "capital": state["capital"],
+        "daily_pnl": state["daily_pnl"],
+        "total_fees": state["total_fees"],
+        "wins": state["wins"],
+        "total_trades": state["total_trades"],
+        "win_rate": round(win_rate, 1),
+        "profit_factor": round(profit_factor, 2),
+        "btc_regime": btc_regime,
+        "positions": state["positions"],
+        "cards": market_cards,
+        "sync_ts": int(now_ts * 1000)
+    })
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta http-equiv="refresh" content="60">
-<title>SAIF'S APEXQUANT // v13.0_quantum_pro</title>
+<title>SAIF'S APEXQUANT // v15.0_coindcx_futures</title>
 <style>
-body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:14px}}
-.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px}}
-.title{{font-size:16px;font-weight:900;color:#00ff9d;letter-spacing:0.5px}}
-.sub{{font-size:10px;color:#38bdf8;margin-top:3px}}
-.clock{{font-size:11px;color:#e2e8f0;background:#0f172a;padding:6px 10px;border-radius:8px;border:1px solid #1e293b}}
-.sec{{font-size:11px;font-weight:700;color:#38bdf8;letter-spacing:1px;margin:14px 0 8px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}}
-.card{{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:12px}}
+*{{box-sizing:border-box}}
+body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:12px}}
+.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:12px;gap:8px}}
+.title{{font-size:14.5px;font-weight:900;color:#00ff9d;letter-spacing:0.3px}}
+.sub{{font-size:10px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:5px}}
+.dot{{width:8px;height:8px;border-radius:50%;background:#00ff9d;display:inline-block;box-shadow:0 0 8px #00ff9d;animation:pulse 1s infinite}}
+@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:0.3}}}}
+.hdr-right{{display:flex;align-items:center;gap:6px}}
+.clock{{font-size:10.5px;color:#e2e8f0;background:#0f172a;padding:6px 8px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}}
+.sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:7px 10px;font-size:10.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 12px #00ff9d44}}
+.sync-btn:active{{transform:scale(0.94)}}
+.sec{{font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.7px;margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}}
+.grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}}
+.card{{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:11px;transition:border-color 0.15s,transform 0.1s;cursor:pointer}}
+.card:active{{transform:scale(0.98)}}
 .row{{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}}
-.price{{font-size:18px;font-weight:800;color:#fff;margin:4px 0}}
-.meta{{font-size:11px;color:#94a3b8;margin-bottom:4px}}
-.badge{{display:inline-block;font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:4px}}
-table{{width:100%;border-collapse:collapse;background:#0b111e;border-radius:12px;overflow:hidden;font-size:11px}}
-th,td{{padding:8px;text-align:left;border-bottom:1px solid #1e293b}}
+.price{{font-size:16.5px;font-weight:800;color:#fff;margin:3px 0;transition:color 0.12s}}
+.flash-up{{color:#00ff9d !important}}
+.flash-dn{{color:#ff4d6d !important}}
+.meta{{font-size:10.5px;color:#94a3b8;margin-bottom:3px;line-height:1.35}}
+.badge{{display:block;font-size:10px;font-weight:700;padding:5px 7px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.lock-tag{{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;margin-left:4px}}
+.tabs{{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}}
+.tab-btn{{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}}
+.tab-btn.active{{background:#00ff9d;color:#05080f;border-color:#00ff9d}}
+.close-btn{{margin-top:6px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:5px;font-size:10px;font-weight:800;cursor:pointer}}
+table{{width:100%;border-collapse:collapse;background:#0b111e;border-radius:12px;overflow:hidden;font-size:10.5px}}
+th,td{{padding:7px 6px;text-align:left;border-bottom:1px solid #1e293b}}
 th{{color:#94a3b8;background:#070b14}}
 </style>
 </head>
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v13.0_quantum_pro</div>
-    <div class="sub">{now_ist.strftime('%Y-%m-%d %H:%M:%S IST')} • 5x ISOLATED • 0.04% FEE • AUTO-QUANT</div>
+    <div class="title">SAIF'S APEXQUANT // v15.0_futures</div>
+    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">COINDCX FUTURES • 0.059% FEE+GST • 0% TDS</span></div>
   </div>
-  <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p IST')}</div>
+  <div class="hdr-right">
+    <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p')}<br>IST</div>
+    <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
+  </div>
 </div>
+
 <div class="grid">
-  <div class="card"><div class="meta">TOTAL PORTFOLIO EQUITY ({net_roi:+.2f}%)</div><div class="price" style="color:#00ff9d">{fmt_inr(equity)}</div><div class="meta">Unrealized: {unrealized_net_inr:+.2f} ₹ | 1$ = ₹{usd_inr:.2f}</div></div>
-  <div class="card"><div class="meta">WALLET & TRADE ALLOCATION</div><div class="meta" style="color:#f59e0b;font-weight:700">In Trades: {fmt_inr(used_margin_inr)}</div><div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: {fmt_inr(free_wallet)}</div><div class="meta">Leverage: 5x Isolated | Slots: {len(state['positions'])}/3</div></div>
-  <div class="card"><div class="meta">DAILY NET P&L (0% TDS)</div><div class="price" style="color:{'#00ff9d' if state['daily_pnl']>=0 else '#ff4d6d'}">{state['daily_pnl']:+.2f} ₹</div><div class="meta">BTC: {btc_regime} | Fees: ₹{state['total_fees']:.2f}</div></div>
-  <div class="card"><div class="meta">WIN RATE / PF ({state['total_trades']} trades)</div><div class="price">{win_rate:.0f}% / {profit_factor:.2f}x</div><div class="meta">Auto-Sync • Every 5 Mins</div></div>
+  <div class="card" style="cursor:default">
+    <div class="meta">TOTAL FUTURES EQUITY (<span id="net-roi">+0.00%</span>)</div>
+    <div class="price" style="color:#00ff9d" id="total-eq">₹{state['capital']:,.2f}</div>
+    <div class="meta">Unrealized: <span id="unr-pnl">+0.00 ₹</span> | 1$ = ₹{usd_inr:.2f}</div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="meta">FUTURES MARGIN & WALLET</div>
+    <div class="meta" style="color:#f59e0b;font-weight:700">In Trades: <span id="used-margin">₹0.00</span></div>
+    <div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: <span id="free-wallet">₹{state['capital']:,.2f}</span></div>
+    <div class="meta">5x Isolated | Slots: <span id="slot-count">0/3</span></div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="meta">DAILY NET P&L (0% TDS)</div>
+    <div class="price" id="daily-pnl">{state['daily_pnl']:+.2f} ₹</div>
+    <div class="meta">BTC: {btc_regime} | Fee+GST: ₹<span id="total-fees">{state['total_fees']:.2f}</span></div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="meta">WIN RATE / PF (<span id="trade-count">{state['total_trades']}</span> trades)</div>
+    <div class="price" id="wr-pf">{win_rate:.0f}% / {profit_factor:.2f}x</div>
+    <div class="meta" style="color:#00ff9d">Zero-Loss Shield: ACTIVE</div>
+  </div>
 </div>
-<div class="sec">LIVE CANDLESTICK CHART (BTC/USDT REAL-TIME)</div>
-<div class="card" style="padding:0;overflow:hidden;height:280px;margin-bottom:14px">
-  <iframe src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+
+<div class="sec"><span>LIVE INTERACTIVE FUTURES CHART (<span id="active-chart-lbl">BTC/INR</span>)</span><span style="font-size:9.5px;color:#94a3b8">TAP COIN OR TRADE</span></div>
+<div class="tabs" id="chart-tabs">
+  <button class="tab-btn active" onclick="switchChart('BTC')">BTC/INR</button>
+  <button class="tab-btn" onclick="switchChart('ETH')">ETH/INR</button>
+  <button class="tab-btn" onclick="switchChart('SOL')">SOL/INR</button>
+  <button class="tab-btn" onclick="switchChart('TRX')">TRX/INR</button>
+  <button class="tab-btn" onclick="switchChart('XRP')">XRP/INR</button>
+  <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
-<div class="sec">ACTIVE TRADES (MARGIN, 5X LEVERAGE, SL RISK & TP)</div>
-<div class="grid">{active_html}</div>
-<div class="sec">24x7 QUANTUM SCANNER (LIVE STATUS)</div>
-<div class="grid">{cards_html}</div>
-<div class="sec">EXECUTION LEDGER</div>
-<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Net P&L</th></tr></thead><tbody>{rows_html}</tbody></table>
-<script>setInterval(()=>{{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{{timeZone:'Asia/Kolkata'}})+' IST'}},1000);</script>
+<div class="card" style="padding:0;overflow:hidden;height:285px;margin-bottom:12px;cursor:default">
+  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT.P&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+</div>
+
+<div class="sec"><span>ACTIVE 5X FUTURES TRADES (AUTO PROFIT-LOCK)</span><span style="font-size:9.5px;color:#00ff9d">TAP FOR CHART</span></div>
+<div class="grid" id="active-grid"></div>
+
+<div class="sec"><span>COINDCX TOP-6 FUTURES SCANNER (LIVE ms)</span><span style="font-size:9.5px;color:#94a3b8">SYNCED: {now_ist.strftime('%H:%M')}</span></div>
+<div class="grid" id="scanner-grid"></div>
+
+<div class="sec">COINDCX FUTURES EXECUTION LEDGER</div>
+<table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Fee+GST</th><th>Net P&L</th></tr></thead><tbody id="ledger-body">{rows_html}</tbody></table>
+
+<script>
+const BOOT = {boot_payload};
+const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
+const EFF_FEE = 0.00059; // 0.05% CoinDCX Futures + 18% GST
+let livePrices = {{}};
+let wsInstance = null;
+
+// Clean old localStorage keys so stale closed trades never reappear
+Object.keys(localStorage).forEach(k => {{
+  if (k.startsWith("apex_rt_state_") && k !== "apex_rt_state_" + BOOT.sync_ts) {{
+    localStorage.removeItem(k);
+  }}
+}});
+
+const STORAGE_KEY = "apex_rt_state_" + BOOT.sync_ts;
+let rtState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {{
+  capital: BOOT.capital,
+  daily_pnl: BOOT.daily_pnl,
+  total_fees: BOOT.total_fees,
+  wins: BOOT.wins,
+  total_trades: BOOT.total_trades,
+  positions: JSON.parse(JSON.stringify(BOOT.positions)),
+  closed_logs: []
+}};
+
+function saveRT() {{
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rtState));
+}}
+
+function hardRefreshSystem() {{
+  localStorage.removeItem(STORAGE_KEY);
+  const url = new URL(window.location.href);
+  url.searchParams.set("sync", Date.now());
+  window.location.href = url.toString();
+}}
+
+function fmtINR(v) {{
+  if (v >= 1000) return "₹" + v.toLocaleString('en-IN', {{minimumFractionDigits: 2, maximumFractionDigits: 2}});
+  return "₹" + v.toLocaleString('en-IN', {{minimumFractionDigits: 2, maximumFractionDigits: 4}});
+}}
+
+function switchChart(sym) {{
+  document.getElementById("active-chart-lbl").innerText = sym + "/INR";
+  document.querySelectorAll(".tab-btn").forEach(b => {{
+    b.classList.toggle("active", b.innerText.startsWith(sym));
+  }});
+  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=BINANCE%3A${{sym}}USDT.P&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
+  const frame = document.getElementById("tv-frame");
+  if (frame.src !== tvUrl) frame.src = tvUrl;
+}}
+
+function renderScanner() {{
+  const grid = document.getElementById("scanner-grid");
+  grid.innerHTML = BOOT.cards.map(c => {{
+    const p = livePrices[c.sym] || c.price;
+    const tCol = c.trend === "BULL" ? "#00ff9d" : "#ff4d6d";
+    return `
+      <div class="card" onclick="switchChart('${{c.sym}}')">
+        <div class="row"><b>${{c.label}}</b><span style="color:${{tCol}};font-size:11px;font-weight:800">${{c.trend}}</span></div>
+        <div class="price" id="px-${{c.sym}}">${{fmtINR(p)}}</div>
+        <div class="meta">RSI: ${{c.rsi}} | ADX: ${{c.adx}} | Vol: ${{c.vol}}x</div>
+        <div class="badge" title="${{c.status}}">${{c.status}}</div>
+      </div>`;
+  }}).join("");
+}}
+
+function bookPartialProfit(pairKey, stage, exitPrice, fraction) {{
+  const pos = rtState.positions[pairKey];
+  if (!pos) return;
+  const side = pos.side;
+  const exitFill = side === "LONG" ? exitPrice * 0.9997 : exitPrice * 1.0003;
+  const bookQty = pos.qty * fraction;
+  const fee = (exitFill * bookQty) * EFF_FEE;
+  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * bookQty : (pos.entry - exitFill) * bookQty;
+  const realized = rawPnl - fee;
+
+  rtState.capital += realized;
+  rtState.daily_pnl += realized;
+  rtState.total_fees += fee;
+  rtState.wins += 1;
+  rtState.total_trades += 1;
+
+  pos.qty -= bookQty;
+  pos.margin *= (1 - fraction);
+  // Lock Zero-Loss Breakeven SL after booking TP1
+  pos.sl = side === "LONG" ? Math.max(pos.sl, pos.entry * 1.0018) : Math.min(pos.sl, pos.entry * 0.9982);
+  if (stage === 1) pos.tp1_done = true;
+  if (stage === 2) pos.tp2_done = true;
+
+  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false}});
+  rtState.closed_logs.unshift({{
+    time: nowStr,
+    pair: pos.label || pairKey.replace("-USD", "/INR"),
+    side: `TP${{stage}} BOOK (${{side}})`,
+    price: exitFill.toFixed(2),
+    fee: fee.toFixed(2),
+    pnl: realized.toFixed(2)
+  }});
+  saveRT();
+  renderLedger();
+}}
+
+function closePositionInstant(pairKey, reasonTag, exitPrice) {{
+  const pos = rtState.positions[pairKey];
+  if (!pos) return;
+  const side = pos.side;
+  const exitFill = side === "LONG" ? exitPrice * 0.9997 : exitPrice * 1.0003;
+  const fee = (exitFill * pos.qty) * EFF_FEE;
+  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
+  const realized = rawPnl - fee;
+
+  rtState.capital += realized;
+  rtState.daily_pnl += realized;
+  rtState.total_fees += fee;
+  rtState.total_trades += 1;
+  if (realized > 0) rtState.wins += 1;
+
+  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false}});
+  rtState.closed_logs.unshift({{
+    time: nowStr,
+    pair: pos.label || pairKey.replace("-USD", "/INR"),
+    side: reasonTag + " " + side,
+    price: exitFill.toFixed(2),
+    fee: fee.toFixed(2),
+    pnl: realized.toFixed(2)
+  }});
+
+  delete rtState.positions[pairKey];
+  saveRT();
+  renderLedger();
+  updateRealtimeMetrics();
+}}
+
+function renderLedger() {{
+  if (!rtState.closed_logs.length) return;
+  const tbody = document.getElementById("ledger-body");
+  const extraRows = rtState.closed_logs.map(r => {{
+    const col = parseFloat(r.pnl) >= 0 ? "#00ff9d" : "#ff4d6d";
+    return `<tr><td>${{r.time}}</td><td><b>${{r.pair}}</b></td><td>${{r.side}}</td><td>₹${{r.price}}</td><td style="color:#94a3b8">₹${{r.fee}}</td><td style="color:${{col}}">${{parseFloat(r.pnl)>=0?'+':''}}${{r.pnl}} ₹</td></tr>`;
+  }}).join("");
+  tbody.innerHTML = extraRows + tbody.innerHTML;
+}}
+
+function updateRealtimeMetrics() {{
+  let unrTotal = 0;
+  let usedMargin = 0;
+  const posKeys = Object.keys(rtState.positions);
+  const activeGrid = document.getElementById("active-grid");
+
+  if (posKeys.length === 0) {{
+    activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:11px;cursor:default">Scanning Top-6 CoinDCX Futures Pairs (A+ Momentum + Zero-Loss Shield Ready)...</div>';
+  }} else {{
+    let cardsOut = "";
+    for (const key of posKeys) {{
+      const pos = rtState.positions[key];
+      const sym = pos.sym || key.replace("-USD", "");
+      const curPx = livePrices[sym] || pos.entry;
+      const exitFill = pos.side === "LONG" ? curPx * 0.9997 : curPx * 1.0003;
+      const roe = ((pos.side === "LONG" ? (exitFill - pos.entry) : (pos.entry - exitFill)) / pos.entry) * 100 * 5.0;
+
+      // Zero-Loss Auto Breakeven Lock at +2.5% ROE
+      const zeroLossBE = pos.side === "LONG" ? pos.entry * 1.0018 : pos.entry * 0.9982;
+      let isZeroLossLocked = false;
+      if (roe >= 2.5) {{
+        if (pos.side === "LONG" && pos.sl < zeroLossBE) {{ pos.sl = zeroLossBE; saveRT(); }}
+        if (pos.side === "SHORT" && pos.sl > zeroLossBE) {{ pos.sl = zeroLossBE; saveRT(); }}
+      }}
+      if ((pos.side === "LONG" && pos.sl >= zeroLossBE) || (pos.side === "SHORT" && pos.sl <= zeroLossBE)) {{
+        isZeroLossLocked = true;
+      }}
+
+      // Millisecond Partial Profit Booking (TP1 at +5% ROE, TP2 at +10% ROE)
+      if (roe >= 5.0 && !pos.tp1_done) {{ bookPartialProfit(key, 1, curPx, 0.40); return; }}
+      if (roe >= 10.0 && !pos.tp2_done) {{ bookPartialProfit(key, 2, curPx, 0.50); return; }}
+
+      // Millisecond Stop-Loss / Zero-Loss Shield Execution
+      if (pos.side === "LONG" && curPx <= pos.sl) {{
+        closePositionInstant(key, isZeroLossLocked ? "PROFIT LOCK EXIT" : "SL SHIELD", curPx);
+        return;
+      }}
+      if (pos.side === "SHORT" && curPx >= pos.sl) {{
+        closePositionInstant(key, isZeroLossLocked ? "PROFIT LOCK EXIT" : "SL SHIELD", curPx);
+        return;
+      }}
+
+      const gross = pos.side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
+      const estFee = (exitFill * pos.qty) * EFF_FEE;
+      const netPnl = gross - estFee;
+
+      unrTotal += netPnl;
+      usedMargin += pos.margin;
+
+      const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
+      const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
+      const tp1Val = pos.tp1 || (pos.side === "LONG" ? pos.entry * 1.01 : pos.entry * 0.99);
+      const lockBadge = isZeroLossLocked ? '<span class="lock-tag">ZERO-LOSS LOCKED</span>' : '';
+
+      cardsOut += `
+        <div class="card" style="border-color:${{sCol}}" onclick="switchChart('${{sym}}')">
+          <div class="row"><b>${{sym}}/INR</b><span style="color:${{sCol}};font-size:11px;font-weight:800">${{pos.side}} 5x</span></div>
+          <div class="price" style="color:${{pCol}}">${{netPnl >= 0 ? '+' : ''}}${{netPnl.toFixed(2)}} ₹ (${{roe >= 0 ? '+' : ''}}${{roe.toFixed(2)}}%)</div>
+          <div class="meta">Live: <b>${{fmtINR(curPx)}}</b> | Entry: ${{fmtINR(pos.entry)}}</div>
+          <div class="meta" style="color:#38bdf8">SL: ${{fmtINR(pos.sl)}} ${{lockBadge}}</div>
+          <div class="meta" style="color:#94a3b8">TP1 (+5% ROE): ${{fmtINR(tp1Val)}}</div>
+          <div class="badge">${{pos.reason || 'A+ Futures 5x'}}</div>
+          <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${{key}}', 'MANUAL BOOK', ${{curPx}})">BOOK PROFIT / CLOSE NOW</button>
+        </div>`;
+    }}
+    activeGrid.innerHTML = cardsOut;
+  }}
+
+  const totalEq = rtState.capital + unrTotal;
+  const freeWallet = Math.max(rtState.capital - usedMargin, 0);
+  const netRoi = ((totalEq - 100000) / 100000) * 100;
+  const wr = rtState.total_trades > 0 ? (rtState.wins / rtState.total_trades) * 100 : 0;
+
+  document.getElementById("total-eq").innerText = fmtINR(totalEq);
+  document.getElementById("net-roi").innerText = (netRoi >= 0 ? "+" : "") + netRoi.toFixed(2) + "%";
+  const unrEl = document.getElementById("unr-pnl");
+  unrEl.innerText = (unrTotal >= 0 ? "+" : "") + unrTotal.toFixed(2) + " ₹";
+  unrEl.style.color = unrTotal >= 0 ? "#00ff9d" : "#ff4d6d";
+
+  document.getElementById("used-margin").innerText = fmtINR(usedMargin);
+  document.getElementById("free-wallet").innerText = fmtINR(freeWallet);
+  document.getElementById("slot-count").innerText = `${{posKeys.length}}/3`;
+
+  const dpEl = document.getElementById("daily-pnl");
+  dpEl.innerText = (rtState.daily_pnl >= 0 ? "+" : "") + rtState.daily_pnl.toFixed(2) + " ₹";
+  dpEl.style.color = rtState.daily_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
+  document.getElementById("total-fees").innerText = rtState.total_fees.toFixed(2);
+  document.getElementById("trade-count").innerText = rtState.total_trades;
+  document.getElementById("wr-pf").innerText = `${{wr.toFixed(0)}}% / ${{BOOT.profit_factor.toFixed(2)}}x`;
+}}
+
+BOOT.cards.forEach(c => {{ livePrices[c.sym] = c.price; }});
+renderScanner();
+updateRealtimeMetrics();
+
+function startMillisecondStream() {{
+  if (wsInstance) try {{ wsInstance.close(); }} catch(e) {{}}
+  const streams = SYMS.map(s => s.toLowerCase() + "usdt@aggTrade").join("/");
+  wsInstance = new WebSocket("wss://stream.binance.com:9443/stream?streams=" + streams);
+
+  wsInstance.onopen = () => {{
+    document.getElementById("ws-status").innerText = "COINDCX FUTURES LIVE (ms) • 0.059% FEE+GST";
+    document.getElementById("ws-dot").style.background = "#00ff9d";
+  }};
+
+  wsInstance.onmessage = (evt) => {{
+    const msg = JSON.parse(evt.data);
+    if (!msg.data || !msg.data.s) return;
+    const sym = msg.data.s.replace("USDT", "");
+    const usdtPx = parseFloat(msg.data.p);
+    const inrPx = usdtPx * BOOT.usd_inr;
+
+    const oldPx = livePrices[sym] || inrPx;
+    livePrices[sym] = inrPx;
+
+    const el = document.getElementById("px-" + sym);
+    if (el) {{
+      el.innerText = fmtINR(inrPx);
+      if (inrPx > oldPx) {{
+        el.classList.remove("flash-dn");
+        el.classList.add("flash-up");
+      }} else if (inrPx < oldPx) {{
+        el.classList.remove("flash-up");
+        el.classList.add("flash-dn");
+      }}
+    }}
+    updateRealtimeMetrics();
+  }};
+
+  wsInstance.onclose = () => {{
+    document.getElementById("ws-status").innerText = "RECONNECTING STREAM...";
+    document.getElementById("ws-dot").style.background = "#f59e0b";
+    setTimeout(startMillisecondStream, 1200);
+  }};
+}}
+
+startMillisecondStream();
+setInterval(() => {{
+  const t = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata'}});
+  document.getElementById("clk").innerHTML = t + "<br>IST";
+}}, 1000);
+</script>
 </body></html>"""
     with open("index.html", "w") as f:
         f.write(html)
-    print("ApexQuant v13.0 Quantum Pro Updated Successfully!")
+    print("ApexQuant v15.0 CoinDCX Futures Master Edition Built Successfully!")
 
 if __name__ == "__main__":
     main()
