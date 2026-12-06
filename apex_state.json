@@ -1,33 +1,33 @@
 {
-  "version": "v17_1_pure_inr_pro",
+  "version": "v17_2_pure_inr_pro",
   "currency": "INR",
-  "capital": 102417.49609520806,
+  "capital": 103810.98704219375,
   "peak_equity": 100000.0,
   "positions": {
     "XRP-USD": {
       "side": "LONG",
-      "margin": 15000.0,
+      "margin": 7500.0,
       "entry": 69.64792862324646,
       "peak": 72.37865319494631,
-      "qty": 1076.8446597414984,
+      "qty": 538.4223298707492,
       "sl": 71.3449382373993,
       "tp1": false,
       "opened_ts": 1796552733.6842766,
       "reason": "Quant EMA9/21 + MACD Bull",
       "tp1_done": true,
-      "tp2_done": false
+      "tp2_done": true
     },
     "TRX-USD": {
       "side": "LONG",
-      "margin": 24987.5,
+      "margin": 14992.5,
       "entry": 24.077530747537896,
-      "peak": 24.322958458725225,
-      "qty": 5188.966481240016,
-      "sl": 24.237828104119686,
+      "peak": 24.326402095585536,
+      "qty": 3113.3798887440093,
+      "sl": 24.11123929058445,
       "tp1": false,
       "opened_ts": 1796552733.6842766,
       "reason": "Quant EMA9/21 + MACD Bull",
-      "tp1_done": false,
+      "tp1_done": true,
       "tp2_done": false
     },
     "SOL-USD": {
@@ -47,14 +47,14 @@
       "reason": "4H+1H+15m Bull Align"
     }
   },
-  "daily_pnl": 2417.4960952080633,
+  "daily_pnl": 3810.987042193756,
   "last_day": "2026-12-06",
   "cooldown": {},
-  "wins": 3,
-  "total_trades": 3,
-  "gross_profit": 2616.4121099580634,
+  "wins": 5,
+  "total_trades": 5,
+  "gross_profit": 4009.9030569437564,
   "gross_loss": 0.0,
-  "total_fees": 259.9470019888788,
+  "total_fees": 295.508623016084,
   "equity_history": [
     100000.0,
     99900.02
