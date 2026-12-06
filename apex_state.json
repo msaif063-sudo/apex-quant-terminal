@@ -1,5 +1,5 @@
 {
-  "version": "v16_lte_mtf_pro",
+  "version": "v17_1_pure_inr_pro",
   "currency": "INR",
   "capital": 99841.08398524999,
   "peak_equity": 100000.0,
@@ -8,7 +8,7 @@
       "side": "LONG",
       "margin": 25000.0,
       "entry": 69.64792862324646,
-      "peak": 69.64792862324646,
+      "peak": 69.70140976924131,
       "qty": 1794.7410995691641,
       "sl": 69.13299607454967,
       "tp1": false,
