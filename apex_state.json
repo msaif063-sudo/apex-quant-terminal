@@ -1,5 +1,5 @@
 {
-  "version": "v19_0_pure_inr_pro",
+  "version": "v20_0_inr_pro",
   "currency": "INR",
   "capital": 106931.78930646252,
   "peak_equity": 100000.0,
@@ -18,7 +18,8 @@
       "tp2_done": false,
       "tp2": 24.559081362488655,
       "tp3": 24.94432185444926,
-      "confidence": 82
+      "confidence": 82,
+      "open_time_str": "06 Dec 2026 15:55:33"
     }
   },
   "daily_pnl": 275.93515695383576,
