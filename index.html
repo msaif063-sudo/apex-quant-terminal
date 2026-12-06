@@ -48,7 +48,7 @@ th{color:#94a3b8;background:#070b14}
     <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR MODE • 0.04% FEE • 0% TDS</span></div>
   </div>
   <div class="hdr-right">
-    <div class="clock" id="clk">05:31:19 PM<br>IST</div>
+    <div class="clock" id="clk">06:24:43 PM<br>IST</div>
     <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
   </div>
 </div>
@@ -56,23 +56,23 @@ th{color:#94a3b8;background:#070b14}
 <div class="grid">
   <div class="card" style="cursor:default">
     <div class="meta">TOTAL INR EQUITY (<span id="net-roi">+0.00%</span>)</div>
-    <div class="price" style="color:#00ff9d" id="total-eq">₹99,841.08</div>
+    <div class="price" style="color:#00ff9d" id="total-eq">₹102,425.03</div>
     <div class="meta">Unrealized: <span id="unr-pnl">+0.00 ₹</span> | 1$ = ₹92.96</div>
   </div>
   <div class="card" style="cursor:default">
     <div class="meta">INR FUTURES MARGIN & WALLET</div>
     <div class="meta" style="color:#f59e0b;font-weight:700">In Trades: <span id="used-margin">₹0.00</span></div>
-    <div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: <span id="free-wallet">₹99,841.08</span></div>
+    <div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: <span id="free-wallet">₹102,425.03</span></div>
     <div class="meta">5x Isolated | Slots: <span id="slot-count">0/3</span></div>
   </div>
   <div class="card" style="cursor:default">
     <div class="meta">DAILY NET P&L (0.04% FEE)</div>
-    <div class="price" id="daily-pnl">-158.92 ₹</div>
-    <div class="meta">BTC: NORMAL | Fees: ₹<span id="total-fees">158.92</span></div>
+    <div class="price" id="daily-pnl">+2425.03 ₹</div>
+    <div class="meta">BTC: SURGING (+3.97%) | Fees: ₹<span id="total-fees">195.95</span></div>
   </div>
   <div class="card" style="cursor:default">
-    <div class="meta">WIN RATE / PF (<span id="trade-count">0</span> trades)</div>
-    <div class="price" id="wr-pf">0% / 0.00x</div>
+    <div class="meta">WIN RATE / PF (<span id="trade-count">2</span> trades)</div>
+    <div class="price" id="wr-pf">100% / 2583.95x</div>
     <div class="meta" style="color:#00ff9d" id="tick-badge">LTE Live • Tick #0</div>
   </div>
 </div>
@@ -104,10 +104,10 @@ th{color:#94a3b8;background:#070b14}
 <div class="grid" id="scanner-grid"></div>
 
 <div class="sec">COINDCX 0.04% INR FUTURES LEDGER</div>
-<table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"><tr><td>2026-12-06 16:04</td><td><b>ETH/INR</b></td><td>OPEN LONG 5x (82%)</td><td>₹131,450.47</td><td style='color:#94a3b8'>₹58.94</td><td style='color:#ff4d6d'>-58.94 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>TRX/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹24.08</td><td style='color:#94a3b8'>₹49.98</td><td style='color:#ff4d6d'>-49.98 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>XRP/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹69.65</td><td style='color:#94a3b8'>₹50.00</td><td style='color:#ff4d6d'>-50.00 ₹</td></tr></tbody></table>
+<table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>0.04% Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"><tr><td>2026-12-06 18:24</td><td><b>XRP/INR</b></td><td>TP1 BOOK 40% (LONG)</td><td>₹72.36</td><td style='color:#94a3b8'>₹20.78</td><td style='color:#00ff9d'>+1926.61 ₹</td></tr><tr><td>2026-12-06 18:24</td><td><b>ETH/INR</b></td><td>TP1 BOOK 40% (LONG)</td><td>₹133,666.29</td><td style='color:#94a3b8'>₹16.25</td><td style='color:#00ff9d'>+657.34 ₹</td></tr><tr><td>2026-12-06 16:04</td><td><b>ETH/INR</b></td><td>OPEN LONG 5x (82%)</td><td>₹131,450.47</td><td style='color:#94a3b8'>₹58.94</td><td style='color:#ff4d6d'>-58.94 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>TRX/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹24.08</td><td style='color:#94a3b8'>₹49.98</td><td style='color:#ff4d6d'>-49.98 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>XRP/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹69.65</td><td style='color:#94a3b8'>₹50.00</td><td style='color:#ff4d6d'>-50.00 ₹</td></tr></tbody></table>
 
 <script>
-const BOOT = {"usd_inr": 92.95999908447266, "capital": 99841.08398524999, "daily_pnl": -158.91601475, "total_fees": 158.91601475, "wins": 0, "total_trades": 0, "win_rate": 0.0, "profit_factor": 0.0, "btc_regime": "NORMAL", "positions": {"XRP-USD": {"side": "LONG", "margin": 25000.0, "entry": 69.64792862324646, "peak": 69.70140976924131, "qty": 1794.7410995691641, "sl": 69.13299607454967, "tp1": false, "opened_ts": 1796552733.6842766, "reason": "Quant EMA9/21 + MACD Bull", "tp1_done": false, "tp2_done": false}, "TRX-USD": {"side": "LONG", "margin": 24987.5, "entry": 24.077530747537896, "peak": 24.13517081809573, "qty": 5188.966481240016, "sl": 24.005319818573973, "tp1": false, "opened_ts": 1796552733.6842766, "reason": "Quant EMA9/21 + MACD Bull", "tp1_done": false, "tp2_done": false}, "ETH-USD": {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "side": "LONG", "margin": 19980.005, "entry": 131450.46727287723, "peak": 131450.46727287723, "qty": 0.7599822737230607, "sl": 130364.65791980142, "tp1": 132725.15439928623, "tp2": 134039.26483888313, "tp1_done": false, "tp2_done": false, "opened_ts": 1796553298.8647313, "reason": "A+ EMA9/21 & MACD Bull"}}, "cards": [{"pair": "BTC-USD", "sym": "BTC", "label": "BTC/INR", "price": 4175480.6476, "rsi": 86.1, "adx": 33.6, "macd": 328.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "HOLD (52%) \u2022 Awaiting MTF Cross"}, {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "price": 130454.4819, "rsi": 59.9, "adx": 53.3, "macd": 9.69, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "ACTIVE LONG 5x"}, {"pair": "SOL-USD", "sym": "SOL", "label": "SOL/INR", "price": 5570.163, "rsi": 68.4, "adx": 46.3, "macd": 0.36, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "BUY (80%) \u2022 4H+1H+15m Bull Align"}, {"pair": "TRX-USD", "sym": "TRX", "label": "TRX/INR", "price": 24.1352, "rsi": 62.8, "adx": 39.1, "macd": 0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "ACTIVE LONG 5x"}, {"pair": "XRP-USD", "sym": "XRP", "label": "XRP/INR", "price": 69.3946, "rsi": 58.4, "adx": 40.8, "macd": 0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "ACTIVE LONG 5x"}, {"pair": "BNB-USD", "sym": "BNB", "label": "BNB/INR", "price": 41112.4901, "rsi": 65.6, "adx": 39.7, "macd": 2.62, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "BUY (80%) \u2022 4H+1H+15m Bull Align"}], "sync_ts": 1796558479738};
+const BOOT = {"usd_inr": 92.95999908447266, "capital": 102425.03448069382, "daily_pnl": 2425.0344806938324, "total_fees": 195.94841190704034, "wins": 2, "total_trades": 2, "win_rate": 100.0, "profit_factor": 2583.95, "btc_regime": "SURGING (+3.97%)", "positions": {"XRP-USD": {"side": "LONG", "margin": 15000.0, "entry": 69.64792862324646, "peak": 72.37865319494631, "qty": 1076.8446597414984, "sl": 69.745435723319, "tp1": false, "opened_ts": 1796552733.6842766, "reason": "Quant EMA9/21 + MACD Bull", "tp1_done": true, "tp2_done": false}, "TRX-USD": {"side": "LONG", "margin": 24987.5, "entry": 24.077530747537896, "peak": 24.27606349401526, "qty": 5188.966481240016, "sl": 24.19109727178621, "tp1": false, "opened_ts": 1796552733.6842766, "reason": "Quant EMA9/21 + MACD Bull", "tp1_done": false, "tp2_done": false}, "ETH-USD": {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "side": "LONG", "margin": 11988.003, "entry": 131450.46727287723, "peak": 133699.7186832428, "qty": 0.4559893642338364, "sl": 131634.49792705927, "tp1": 132725.15439928623, "tp2": 134039.26483888313, "tp1_done": true, "tp2_done": false, "opened_ts": 1796553298.8647313, "reason": "A+ EMA9/21 & MACD Bull"}}, "cards": [{"pair": "BTC-USD", "sym": "BTC", "label": "BTC/INR", "price": 4343787.2678, "rsi": 85.6, "adx": 34.8, "macd": 443.18, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "HOLD (52%) \u2022 Awaiting MTF Cross"}, {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "price": 133699.7187, "rsi": 75.8, "adx": 53.8, "macd": 11.93, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "ACTIVE LONG 5x"}, {"pair": "SOL-USD", "sym": "SOL", "label": "SOL/INR", "price": 5715.1807, "rsi": 81.6, "adx": 46.8, "macd": 0.46, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "HOLD (52%) \u2022 Awaiting MTF Cross"}, {"pair": "TRX-USD", "sym": "TRX", "label": "TRX/INR", "price": 24.2761, "rsi": 94.2, "adx": 44.1, "macd": 0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "ACTIVE LONG 5x"}, {"pair": "XRP-USD", "sym": "XRP", "label": "XRP/INR", "price": 72.3787, "rsi": 91.6, "adx": 42.0, "macd": 0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "ACTIVE LONG 5x"}, {"pair": "BNB-USD", "sym": "BNB", "label": "BNB/INR", "price": 42698.3875, "rsi": 85.8, "adx": 40.6, "macd": 3.72, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULLISH", "status": "HOLD (52%) \u2022 Awaiting MTF Cross"}], "sync_ts": 1796561684232};
 const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
 const EFF_FEE = 0.0004;
 let livePrices = {};
