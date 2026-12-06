@@ -21,7 +21,16 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install yfinance pandas google-genai pydantic
-      - run: python apex_bot.py
+      - name: Run Bot (Auto-Find Python File)
+        run: |
+          BOT_FILE=$(find . -maxdepth 2 -name "*.py" | head -n 1)
+          echo "Found bot file: $BOT_FILE"
+          if [ -z "$BOT_FILE" ]; then
+            echo "ERROR: Repo mein koi .py file nahi mili!"
+            ls -la
+            exit 1
+          fi
+          python "$BOT_FILE"
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Save state
