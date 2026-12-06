@@ -51,12 +51,12 @@ def load_state():
                 for k in list(data.get("positions", {}).keys()):
                     if k not in PAIRS:
                         data["positions"].pop(k, None)
-                data["version"] = "v19_0_pure_inr_pro"
+                data["version"] = "v20_0_inr_pro"
                 return data
         except Exception:
             pass
     return {
-        "version": "v19_0_pure_inr_pro",
+        "version": "v20_0_inr_pro",
         "currency": "INR",
         "capital": 100000.0,
         "peak_equity": 100000.0,
@@ -190,8 +190,23 @@ def get_ai_verdict(pair, m15, h1, h4, headlines, btc_regime):
         return quant_mtf_engine(m15, h1, h4)
 
 def log_trade(row):
-    df = pd.DataFrame([row])
+    # Ensure consistent schema with detailed metadata
+    cols = ["time", "pair", "side", "price", "fees", "pnl", "open_time", "margin", "entry_px", "trigger", "reason"]
+    for c in cols:
+        row.setdefault(c, "")
+    df = pd.DataFrame([row])[cols]
     header = not os.path.exists(CSV_FILE)
+    if os.path.exists(CSV_FILE):
+        try:
+            old_df = pd.read_csv(CSV_FILE)
+            for c in cols:
+                if c not in old_df.columns:
+                    old_df[c] = ""
+            combined = pd.concat([old_df[cols], df], ignore_index=True)
+            combined.to_csv(CSV_FILE, index=False)
+            return
+        except Exception:
+            pass
     df.to_csv(CSV_FILE, mode="a", header=header, index=False)
 
 def main():
@@ -205,6 +220,7 @@ def main():
 
     market_cards = []
     now_ts = time.time()
+    now_full_str = now_ist.strftime("%d %b %Y %H:%M:%S")
     btc_dumping = False
     btc_regime = "NORMAL"
 
@@ -249,6 +265,7 @@ def main():
                 pos.setdefault("tp1_done", False)
                 pos.setdefault("tp2_done", False)
                 pos.setdefault("opened_ts", now_ts)
+                pos.setdefault("open_time_str", datetime.fromtimestamp(pos["opened_ts"], IST).strftime("%d %b %Y %H:%M:%S"))
                 pos.setdefault("confidence", 82)
                 pos.setdefault("reason", "4H+1H+15m MTF Align")
                 live_conf = pos.get("confidence", 82)
@@ -274,6 +291,7 @@ def main():
 
                 if roe_pct >= 5.0 and not pos["tp1_done"]:
                     book_qty = pos["qty"] * 0.40
+                    book_margin = pos["margin"] * 0.40
                     fee = (exit_fill * book_qty) * EFFECTIVE_FEE
                     realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
                     state["capital"] += realized
@@ -286,10 +304,16 @@ def main():
                     pos["margin"] *= 0.60
                     pos["sl"] = zero_loss_be
                     pos["tp1_done"] = True
-                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"TP1 {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+                    log_trade({
+                        "time": now_full_str, "pair": label, "side": f"TP1 {side}",
+                        "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2),
+                        "open_time": pos["open_time_str"], "margin": round(book_margin, 2),
+                        "entry_px": round(pos["entry"], 2), "trigger": "TP1 (+5% ROE Hit)", "reason": pos["reason"]
+                    })
 
                 if roe_pct >= 10.0 and not pos["tp2_done"]:
                     book_qty = pos["qty"] * 0.50
+                    book_margin = pos["margin"] * 0.50
                     fee = (exit_fill * book_qty) * EFFECTIVE_FEE
                     realized = ((exit_fill - pos["entry"]) * book_qty if side == "LONG" else (pos["entry"] - exit_fill) * book_qty) - fee
                     state["capital"] += realized
@@ -301,11 +325,17 @@ def main():
                     pos["qty"] -= book_qty
                     pos["margin"] *= 0.50
                     pos["tp2_done"] = True
-                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"TP2 {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+                    log_trade({
+                        "time": now_full_str, "pair": label, "side": f"TP2 {side}",
+                        "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2),
+                        "open_time": pos["open_time_str"], "margin": round(book_margin, 2),
+                        "entry_px": round(pos["entry"], 2), "trigger": "TP2 (+10% ROE Hit)", "reason": pos["reason"]
+                    })
 
+                hit_tp3 = (roe_pct >= 18.0)
                 stale_exit = (hours_open >= 6.0 and abs(roe_pct) < 1.5)
 
-                if hit_sl or stale_exit:
+                if hit_sl or hit_tp3 or stale_exit:
                     fee = (exit_fill * pos["qty"]) * EFFECTIVE_FEE
                     realized = ((exit_fill - pos["entry"]) * pos["qty"] if side == "LONG" else (pos["entry"] - exit_fill) * pos["qty"]) - fee
                     state["capital"] += realized
@@ -318,8 +348,21 @@ def main():
                     else:
                         state["gross_loss"] += abs(realized)
                         state["cooldown"][pair] = now_ts + 1800
-                    exit_tag = "TIME" if stale_exit and not hit_sl else ("LOCK" if realized > 0 else "SL")
-                    log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"{exit_tag} {side}", "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2)})
+                    if hit_tp3:
+                        exit_tag, trig_desc = "TP3", "TP3 (+18% Full Target)"
+                    elif stale_exit and not hit_sl:
+                        exit_tag, trig_desc = "TIME", "Time Exit (6H Stale)"
+                    elif realized > 0:
+                        exit_tag, trig_desc = "LOCK", "Trailing Profit Lock SL"
+                    else:
+                        exit_tag, trig_desc = "SL", "Stop Loss Hit"
+
+                    log_trade({
+                        "time": now_full_str, "pair": label, "side": f"{exit_tag} {side}",
+                        "price": round(exit_fill, 2), "fees": round(fee, 2), "pnl": round(realized, 2),
+                        "open_time": pos["open_time_str"], "margin": round(pos["margin"], 2),
+                        "entry_px": round(pos["entry"], 2), "trigger": trig_desc, "reason": pos["reason"]
+                    })
                     del state["positions"][pair]
                     status_text = f"CLOSED ({realized:+.0f}₹)"
                 else:
@@ -359,10 +402,15 @@ def main():
                                 "peak": entry_fill, "qty": qty,
                                 "sl": entry_fill - sl_dist, "tp1": tp1_p,
                                 "tp1_done": False, "tp2_done": False,
-                                "opened_ts": now_ts, "reason": reason,
-                                "confidence": conf
+                                "opened_ts": now_ts, "open_time_str": now_full_str,
+                                "reason": reason, "confidence": conf
                             }
-                            log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"OPEN LONG ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
+                            log_trade({
+                                "time": now_full_str, "pair": label, "side": f"OPEN LONG ({conf}%)",
+                                "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2),
+                                "open_time": now_full_str, "margin": round(margin_alloc, 2),
+                                "entry_px": round(entry_fill, 2), "trigger": f"Entry Executed ({conf}% Chance)", "reason": reason
+                            })
                             status_text = f"ACTIVE LONG ({conf}%)"
                     elif action == "SELL" and conf >= 72 and len(state["positions"]) < 3:
                         entry_fill = spot_inr * (1 - SLIPPAGE_RATE)
@@ -377,10 +425,15 @@ def main():
                             "peak": entry_fill, "qty": qty,
                             "sl": entry_fill + sl_dist, "tp1": tp1_p,
                             "tp1_done": False, "tp2_done": False,
-                            "opened_ts": now_ts, "reason": reason,
-                            "confidence": conf
+                            "opened_ts": now_ts, "open_time_str": now_full_str,
+                            "reason": reason, "confidence": conf
                         }
-                        log_trade({"time": now_ist.strftime("%H:%M"), "pair": label, "side": f"OPEN SHORT ({conf}%)", "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2)})
+                        log_trade({
+                            "time": now_full_str, "pair": label, "side": f"OPEN SHORT ({conf}%)",
+                            "price": round(entry_fill, 2), "fees": round(entry_fee, 2), "pnl": round(-entry_fee, 2),
+                            "open_time": now_full_str, "margin": round(margin_alloc, 2),
+                            "entry_px": round(entry_fill, 2), "trigger": f"Entry Executed ({conf}% Chance)", "reason": reason
+                        })
                         status_text = f"ACTIVE SHORT ({conf}%)"
                     else:
                         status_text = f"{action} ({conf}%) • {reason}"
@@ -404,16 +457,24 @@ def main():
     win_rate = (state["wins"] / state["total_trades"] * 100) if state["total_trades"] > 0 else 0.0
     profit_factor = (state["gross_profit"] / max(state["gross_loss"], 1.0)) if state["gross_profit"] > 0 else 0.0
 
-    rows_html = ""
+    base_ledger_list = []
     if os.path.exists(CSV_FILE):
-        tdf = pd.read_csv(CSV_FILE).tail(15).iloc[::-1]
+        tdf = pd.read_csv(CSV_FILE).tail(25).iloc[::-1]
         for _, r in tdf.iterrows():
-            c = "#00ff9d" if r["pnl"] >= 0 else "#ff4d6d"
-            fee_val = r.get("fees", 0.0)
-            t_short = str(r["time"])[-5:]
-            rows_html += f"<tr><td>{t_short}</td><td><b>{r['pair']}</b></td><td>{r['side']}</td><td>₹{r['price']:,.2f}</td><td style='color:#94a3b8'>₹{fee_val:.2f}</td><td style='color:{c}'>{r['pnl']:+.2f}</td></tr>"
-    if not rows_html:
-        rows_html = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting MTF A+ Signal...</td></tr>"
+            t_raw = str(r.get("time", ""))
+            base_ledger_list.append({
+                "time": t_raw,
+                "pair": str(r.get("pair", "")),
+                "side": str(r.get("side", "")),
+                "price": float(r.get("price", 0.0)),
+                "fee": float(r.get("fees", 0.0)),
+                "pnl": float(r.get("pnl", 0.0)),
+                "open_time": str(r.get("open_time", t_raw)) if pd.notna(r.get("open_time", "")) and str(r.get("open_time", "")) != "" else t_raw,
+                "margin": float(r.get("margin", 0.0)) if pd.notna(r.get("margin", 0.0)) and str(r.get("margin", "")) != "" else 0.0,
+                "entry_px": float(r.get("entry_px", r.get("price", 0.0))) if pd.notna(r.get("entry_px", 0.0)) and str(r.get("entry_px", "")) != "" else float(r.get("price", 0.0)),
+                "trigger": str(r.get("trigger", r.get("side", ""))) if pd.notna(r.get("trigger", "")) and str(r.get("trigger", "")) != "" else str(r.get("side", "")),
+                "reason": str(r.get("reason", "4H+1H+15m MTF Engine")) if pd.notna(r.get("reason", "")) and str(r.get("reason", "")) != "" else "4H+1H+15m MTF Engine"
+            })
 
     boot_payload = json.dumps({
         "usd_inr": usd_inr,
@@ -427,6 +488,7 @@ def main():
         "btc_regime": btc_regime,
         "positions": state["positions"],
         "cards": market_cards,
+        "base_ledger": base_ledger_list,
         "sync_ts": int(now_ts * 1000)
     })
 
@@ -434,21 +496,21 @@ def main():
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
-<title>SAIF'S APEXQUANT // v19.0_inr_pro</title>
+<title>SAIF'S APEXQUANT // v20.0_inr_pro</title>
 <style>
 *{{box-sizing:border-box}}
 html,body{{max-width:100vw;overflow-x:hidden}}
 body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:10px}}
-.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;gap:6px}}
-.title{{font-size:13.5px;font-weight:900;color:#00ff9d;letter-spacing:0.2px}}
-.sub{{font-size:9.5px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:5px}}
+.header{{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;gap:5px}}
+.title{{font-size:13px;font-weight:900;color:#00ff9d;letter-spacing:0.2px}}
+.sub{{font-size:9px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:4px}}
 .dot{{width:7px;height:7px;border-radius:50%;background:#00ff9d;display:inline-block;box-shadow:0 0 8px #00ff9d;animation:pulse 0.8s infinite}}
 @keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:0.25}}}}
-.hdr-right{{display:flex;align-items:center;gap:5px}}
-.clock{{font-size:9.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}}
-.sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 10px #00ff9d44}}
+.hdr-right{{display:flex;align-items:center;gap:4px}}
+.clock{{font-size:8.5px;color:#e2e8f0;background:#0f172a;padding:4px 6px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2;white-space:nowrap}}
+.sync-btn{{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:5px 7px;font-size:9.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 10px #00ff9d44}}
 .sync-btn:active{{transform:scale(0.94)}}
-.tok-btn{{background:#0f172a;color:#f59e0b;border:1px solid #f59e0b55;border-radius:8px;padding:6px 7px;font-size:9.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}}
+.tok-btn{{background:#0f172a;color:#f59e0b;border:1px solid #f59e0b55;border-radius:8px;padding:5px 6px;font-size:9px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}}
 .tok-btn.ok{{color:#00ff9d;border-color:#00ff9d55}}
 .sec{{font-size:10px;font-weight:800;color:#38bdf8;letter-spacing:0.4px;margin:12px 0 7px;display:flex;justify-content:space-between;align-items:center}}
 .grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}}
@@ -473,48 +535,60 @@ body{{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemF
 .tf-btn.active{{background:#38bdf8;color:#05080f;border-color:#38bdf8}}
 .close-btn{{margin-top:5px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:6px;font-size:9.5px;font-weight:800;cursor:pointer}}
 .tbl-wrap{{width:100%;overflow-x:auto;border-radius:10px;border:1px solid #1e293b}}
-table{{width:100%;border-collapse:collapse;background:#0b111e;font-size:9.5px}}
+table{{width:100%;border-collapse:collapse;background:#0b111e;font-size:9px}}
 th,td{{padding:6px 4px;text-align:left;border-bottom:1px solid #1e293b;white-space:nowrap}}
 th{{color:#94a3b8;background:#070b14}}
+tr.l-row{{cursor:pointer;transition:background 0.1s}}
+tr.l-row:active{{background:#162032}}
 #toast{{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#00ff9d;border:1px solid #00ff9d;padding:8px 14px;border-radius:8px;font-size:10.5px;font-weight:800;z-index:1200;display:none;box-shadow:0 4px 16px #000000cc;text-align:center;max-width:92vw}}
 
-/* Trade Detail Modal Popup */
-.modal-bg{{position:fixed;inset:0;background:rgba(2,6,14,0.85);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}}
+/* Popups */
+.modal-bg{{position:fixed;inset:0;background:rgba(2,6,14,0.86);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}}
 .modal-box{{background:#0b1220;border:1px solid #1e293b;border-radius:14px;width:100%;max-width:400px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,0.85)}}
 .m-hdr{{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}}
-.m-title{{font-size:15px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px}}
+.m-title{{font-size:14.5px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px}}
 .m-x{{background:#1e293b;color:#cbd5e1;border:none;border-radius:6px;width:26px;height:26px;font-size:14px;font-weight:800;cursor:pointer}}
-.m-row{{display:flex;justify-content:space-between;align-items:center;background:#070c16;border:1px solid #162033;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:11px}}
+.m-row{{display:flex;justify-content:space-between;align-items:center;background:#070c16;border:1px solid #162033;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:10.5px;gap:8px}}
 .m-lbl{{color:#94a3b8;font-weight:600}}
-.m-val{{color:#f8fafc;font-weight:800}}
+.m-val{{color:#f8fafc;font-weight:800;text-align:right}}
 .m-sec{{font-size:9.5px;font-weight:800;color:#38bdf8;margin:10px 0 6px;letter-spacing:0.4px}}
 .tp-card{{display:flex;justify-content:space-between;align-items:center;background:#071318;border:1px solid #00ff9d44;border-radius:8px;padding:8px 10px;margin-bottom:6px}}
 .sl-card{{display:flex;justify-content:space-between;align-items:center;background:#180b12;border:1px solid #ff4d6d55;border-radius:8px;padding:8px 10px;margin-bottom:10px}}
 .m-close-btn{{width:100%;background:#26121b;color:#ff4d6d;border:1px solid #ff4d6d77;border-radius:9px;padding:11px;font-size:11.5px;font-weight:900;cursor:pointer;letter-spacing:0.3px}}
-.m-close-btn:active{{transform:scale(0.98)}}
 </style>
 </head>
 <body>
 <div id="toast"></div>
 
-<!-- Trade Details Popup Modal -->
+<!-- Active Trade Details Popup -->
 <div class="modal-bg" id="trade-modal" onclick="closeTradeModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="m-hdr">
-      <div class="m-title" id="m-pair-title">ETH/INR <span style="color:#00ff9d;font-size:12px">LONG 5X</span></div>
+      <div class="m-title" id="m-pair-title">TRADE DETAILS</div>
       <button class="m-x" onclick="closeTradeModal()">✕</button>
     </div>
     <div id="m-body"></div>
   </div>
 </div>
 
+<!-- Executed Ledger Order Receipt Popup -->
+<div class="modal-bg" id="ledger-modal" onclick="closeLedgerModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="m-hdr">
+      <div class="m-title" id="lm-title">ORDER RECEIPT</div>
+      <button class="m-x" onclick="closeLedgerModal()">✕</button>
+    </div>
+    <div id="lm-body"></div>
+  </div>
+</div>
+
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v19.0_inr_pro</div>
-    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR MODE • 0.04% FEE • 0% TDS</span></div>
+    <div class="title">SAIF'S APEXQUANT // v20.0_inr_pro</div>
+    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR LIVE • 0.04% FEE • CLOUD SYNC</span></div>
   </div>
   <div class="hdr-right">
-    <div class="clock" id="clk">{now_ist.strftime('%I:%M:%S %p')}<br>IST</div>
+    <div class="clock" id="clk">{now_ist.strftime('%d %b %Y')}<br>{now_ist.strftime('%I:%M:%S %p')}</div>
     <button class="tok-btn" id="tok-btn" onclick="configureGitHubToken()"><span>🔑</span><span>CLOUD</span></button>
     <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
   </div>
@@ -533,9 +607,9 @@ th{{color:#94a3b8;background:#070b14}}
     <div class="meta">Slots: <span id="slot-count">0/3</span> | Isolated</div>
   </div>
   <div class="card" style="cursor:default">
-    <div class="meta">DAILY P&L (0.04% FEE)</div>
+    <div class="meta">TODAY NET P&L (LIVE)</div>
     <div class="price" id="daily-pnl">{state['daily_pnl']:+.2f} ₹</div>
-    <div class="meta">BTC: {btc_regime} | Fee: ₹<span id="total-fees">{state['total_fees']:.2f}</span></div>
+    <div class="meta">Realized: <span id="realized-pnl">{state['daily_pnl']:+.2f}</span> | Fee: ₹<span id="total-fees">{state['total_fees']:.2f}</span></div>
   </div>
   <div class="card" style="cursor:default">
     <div class="meta">WIN RATE (<span id="trade-count">{state['total_trades']}</span> trades)</div>
@@ -545,7 +619,7 @@ th{{color:#94a3b8;background:#070b14}}
 </div>
 
 <div class="sec">
-  <span>INR LIVE CHART (<span id="active-chart-lbl">BTC/INR • 15m</span>)</span>
+  <span>TRADINGVIEW LIVE CHART (<span id="active-chart-lbl">BTC/USDT • 15m</span>)</span>
   <div style="display:flex;gap:4px">
     <button class="tf-btn active" id="tf-15" onclick="switchTF('15', '15m')">15m</button>
     <button class="tf-btn" id="tf-60" onclick="switchTF('60', '1H')">1H</button>
@@ -561,7 +635,7 @@ th{{color:#94a3b8;background:#070b14}}
   <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
 <div class="card" style="padding:0;overflow:hidden;height:270px;margin-bottom:10px;cursor:default">
-  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT*FX_IDC%3AUSDINR&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
 </div>
 
 <div class="sec"><span>ACTIVE 5X INR TRADES (TAP FOR DETAILS)</span><span style="font-size:9px;color:#00ff9d">REAL-TIME SL/TP</span></div>
@@ -570,9 +644,9 @@ th{{color:#94a3b8;background:#070b14}}
 <div class="sec"><span>4H • 1H • 15m INR SCANNER</span><span style="font-size:9px;color:#94a3b8">WIN CHANCE % LIVE</span></div>
 <div class="grid" id="scanner-grid"></div>
 
-<div class="sec">COINDCX 0.04% INR FUTURES LEDGER</div>
+<div class="sec"><span>COINDCX EXECUTION LEDGER (TAP ROW FOR FULL INFO)</span><span style="font-size:9px;color:#00ff9d">DATE+SEC</span></div>
 <div class="tbl-wrap">
-  <table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill</th><th>Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body">{rows_html}</tbody></table>
+  <table><thead><tr><th>Date & Time</th><th>Pair</th><th>Action</th><th>Fill</th><th>Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"></tbody></table>
 </div>
 
 <script>
@@ -589,17 +663,17 @@ let curTFLabel = "15m";
 let tickCounter = 0;
 let execLock = false;
 let modalPairKey = null;
+let allLedgerRows = [];
 
-const STORAGE_KEY = "apex_rt_state_v19";
-const TOKEN_KEY = "apex_gh_pat_v19";
-const CLOSED_IDS_KEY = "apex_manual_closed_v19";
-const TP_LOCK_KEY = "apex_tp_lock_v19";
+const STORAGE_KEY = "apex_rt_state_v20";
+const TOKEN_KEY = "apex_gh_pat_v20";
+const CLOSED_IDS_KEY = "apex_manual_closed_v20";
+const TP_LOCK_KEY = "apex_tp_lock_v20";
 
 let savedRT = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
 let manualClosedMap = JSON.parse(localStorage.getItem(CLOSED_IDS_KEY) || "{{}}");
 let tpLockMap = JSON.parse(localStorage.getItem(TP_LOCK_KEY) || "{{}}");
 
-// Cleanup old closed locks once backend removes the position
 for (const k of Object.keys(manualClosedMap)) {{
   if (!BOOT.positions[k] || BOOT.positions[k].opened_ts !== manualClosedMap[k]) {{
     delete manualClosedMap[k];
@@ -611,7 +685,6 @@ let initialPositions = JSON.parse(JSON.stringify(BOOT.positions));
 for (const k of Object.keys(manualClosedMap)) {{
   delete initialPositions[k];
 }}
-// Restore TP1/TP2 locks from persistent storage so they NEVER repeat
 for (const k of Object.keys(initialPositions)) {{
   const p = initialPositions[k];
   const uid = String(p.opened_ts || "");
@@ -638,6 +711,13 @@ for (const k of Object.keys(rtState.positions)) {{
   const uid = String(p.opened_ts || "");
   if (tpLockMap[k + "_tp1_" + uid]) p.tp1_done = true;
   if (tpLockMap[k + "_tp2_" + uid]) p.tp2_done = true;
+}}
+
+function getISTFullDateTime() {{
+  const d = new Date();
+  const datePart = d.toLocaleDateString('en-GB', {{timeZone:'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric'}});
+  const timePart = d.toLocaleTimeString('en-GB', {{timeZone:'Asia/Kolkata', hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'}});
+  return `${{datePart}} ${{timePart}}`;
 }}
 
 function showToast(msg, isErr = false) {{
@@ -686,13 +766,13 @@ function hardRefreshSystem() {{
   window.location.href = url.toString();
 }}
 
-async function pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr) {{
+async function pushSyncToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr, logMeta, isPartial = false, stage = 0) {{
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) {{
-    showToast("⚠️ CLOUD token set nahi hai — sirf local close hua (Tap 🔑 CLOUD)", true);
+    if (!isPartial) showToast("⚠️ CLOUD token set nahi hai — sirf local close hua (Tap 🔑 CLOUD)", true);
     return;
   }}
-  showToast(`Syncing ${{pairKey.replace('-USD','')}} to GitHub...`);
+  if (!isPartial) showToast(`Syncing ${{pairKey.replace('-USD','')}} to GitHub...`);
   const headers = {{
     "Authorization": `Bearer ${{token}}`,
     "Accept": "application/vnd.github+json",
@@ -707,7 +787,20 @@ async function pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, n
       const stObj = JSON.parse(decodeURIComponent(escape(atob(stMeta.content.replace(/\\n/g, "")))));
 
       if (stObj.positions && stObj.positions[pairKey]) {{
-        delete stObj.positions[pairKey];
+        if (isPartial) {{
+          const frac = stage === 1 ? 0.40 : 0.50;
+          if (stage === 1 && !stObj.positions[pairKey].tp1_done) {{
+            stObj.positions[pairKey].tp1_done = true;
+            stObj.positions[pairKey].qty *= (1 - frac);
+            stObj.positions[pairKey].margin *= (1 - frac);
+          }} else if (stage === 2 && !stObj.positions[pairKey].tp2_done) {{
+            stObj.positions[pairKey].tp2_done = true;
+            stObj.positions[pairKey].qty *= (1 - frac);
+            stObj.positions[pairKey].margin *= (1 - frac);
+          }}
+        }} else {{
+          delete stObj.positions[pairKey];
+        }}
         stObj.capital = (stObj.capital || 100000) + realized;
         stObj.daily_pnl = (stObj.daily_pnl || 0) + realized;
         stObj.total_fees = (stObj.total_fees || 0) + fee;
@@ -723,7 +816,7 @@ async function pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, n
           method: "PUT",
           headers,
           body: JSON.stringify({{
-            message: `Cloud Close ${{pairKey}} (${{realized >= 0 ? '+' : ''}}${{realized.toFixed(2)}} INR)`,
+            message: `Cloud Sync ${{pairKey}} ${{fullAction}} (${{realized >= 0 ? '+' : ''}}${{realized.toFixed(2)}} INR)`,
             content: updatedStateB64,
             sha: stMeta.sha
           }})
@@ -741,22 +834,24 @@ async function pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, n
         let csvText = decodeURIComponent(escape(atob(csvMeta.content.replace(/\\n/g, ""))));
         if (!csvText.endsWith("\\n")) csvText += "\\n";
         const label = pairKey.replace("-USD", "/INR");
-        csvText += `${{nowStr}},${{label}},${{fullAction}},${{exitFill.toFixed(2)}},${{fee.toFixed(2)}},${{realized.toFixed(2)}}\\n`;
+        const safeReason = (logMeta.reason || "MTF Setup").replace(/,/g, " ");
+        const safeTrig = (logMeta.trigger || fullAction).replace(/,/g, " ");
+        csvText += `${{nowStr}},${{label}},${{fullAction}},${{exitFill.toFixed(2)}},${{fee.toFixed(2)}},${{realized.toFixed(2)}},${{logMeta.open_time}},${{logMeta.margin}},${{logMeta.entry_px}},${{safeTrig}},${{safeReason}}\\n`;
         const updatedCsvB64 = btoa(unescape(encodeURIComponent(csvText)));
         await fetch(`https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/contents/apex_trades.csv`, {{
           method: "PUT",
           headers,
           body: JSON.stringify({{
-            message: `Log Close ${{label}}`,
+            message: `Log ${{fullAction}} ${{label}}`,
             content: updatedCsvB64,
             sha: csvMeta.sha
           }})
         }});
       }}
-      showToast(`☁️ ${{pairKey.replace('-USD','')}} Permanently Closed on Server!`);
+      if (!isPartial) showToast(`☁️ ${{pairKey.replace('-USD','')}} Synced & Closed on GitHub!`);
       return;
     }} catch (err) {{
-      if (attempt === 3) showToast("Cloud Sync Error: " + err.message, true);
+      if (attempt === 3 && !isPartial) showToast("Cloud Sync Error: " + err.message, true);
       else await new Promise(r => setTimeout(r, 650));
     }}
   }}
@@ -768,11 +863,12 @@ function fmtINR(v) {{
 }}
 
 function reloadTVChart() {{
-  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/INR • ${{curTFLabel}}`;
-  const inrFormula = encodeURIComponent(`BINANCE:${{curSym}}USDT*FX_IDC:USDINR`);
-  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${{inrFormula}}&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
+  document.getElementById("active-chart-lbl").innerText = `${{curSym}}/USDT • ${{curTFLabel}}`;
+  const cleanSym = encodeURIComponent(`BINANCE:${{curSym}}USDT`);
+  // Unique cache-buster ensures TradingView iframe ALWAYS re-renders the new timeframe (15m / 1H / 4H)
+  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${{cleanSym}}&interval=${{curTF}}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0&v=${{curSym}}_${{curTF}}_${{Date.now()}}`;
   const frame = document.getElementById("tv-frame");
-  if (frame.src !== tvUrl) frame.src = tvUrl;
+  frame.src = tvUrl;
 }}
 
 function switchChart(sym) {{
@@ -824,7 +920,8 @@ function renderModalContent() {{
   const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
   const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
   const chancePct = pos.confidence || 82;
-  const reasonTxt = pos.reason || "4H+1H+15m MTF Bull Align";
+  const reasonTxt = pos.reason || "4H+1H+15m MTF Align";
+  const openTimeTxt = pos.open_time_str || new Date((pos.opened_ts || Date.now()/1000) * 1000).toLocaleString('en-GB', {{timeZone:'Asia/Kolkata'}});
 
   const tp1Px = pos.side === "LONG" ? pos.entry * 1.01 : pos.entry * 0.99;
   const tp2Px = pos.side === "LONG" ? pos.entry * 1.02 : pos.entry * 0.98;
@@ -838,20 +935,22 @@ function renderModalContent() {{
 
   document.getElementById("m-pair-title").innerHTML = `${{sym}}/INR <span style="color:${{sCol}};font-size:12px">${{pos.side}} 5X</span>`;
   document.getElementById("m-body").innerHTML = `
+    <div class="m-row"><span class="m-lbl">Opened Date & Time:</span><span class="m-val">${{openTimeTxt}}</span></div>
     <div class="m-row"><span class="m-lbl">Trade Reason:</span><span class="m-val" style="color:#38bdf8">${{reasonTxt}}</span></div>
     <div class="m-row"><span class="m-lbl">Win / Exec Chance:</span><span class="m-val" style="color:#00ff9d">${{chancePct}}% Probability</span></div>
     <div class="m-row"><span class="m-lbl">Margin Used (5x):</span><span class="m-val" style="color:#f59e0b">${{fmtINR(pos.margin)}} (Pos: ${{fmtINR(pos.margin * 5)}})</span></div>
     <div class="m-row"><span class="m-lbl">Entry Price:</span><span class="m-val">${{fmtINR(pos.entry)}}</span></div>
     <div class="m-row"><span class="m-lbl">Live Market Price:</span><span class="m-val">${{fmtINR(curPx)}}</span></div>
-    <div class="m-row"><span class="m-lbl">Current Live P&L:</span><span class="m-val" style="color:${{pCol}}">${{netPnl >= 0 ? '+' : ''}}${{netPnl.toFixed(2)}} ₹ (${{roe >= 0 ? '+' : ''}}${{roe.toFixed(1)}}%)</span></div>
+    <div class="m-row"><span class="m-lbl">Est. Exit Fee (0.04%):</span><span class="m-val" style="color:#f59e0b">₹${{estFee.toFixed(2)}}</span></div>
+    <div class="m-row"><span class="m-lbl">Current Live Net P&L:</span><span class="m-val" style="color:${{pCol}}">${{netPnl >= 0 ? '+' : ''}}${{netPnl.toFixed(2)}} ₹ (${{roe >= 0 ? '+' : ''}}${{roe.toFixed(1)}}%)</span></div>
 
     <div class="m-sec">PROFIT TARGETS & RATCHET LOCKS</div>
     <div class="tp-card">
-      <div><div style="font-size:10.5px;font-weight:800;color:#00ff9d">TP1 (+5.0% ROE) ${{pos.tp1_done ? '✓' : ''}}</div><div style="font-size:9px;color:#94a3b8">${{fmtINR(tp1Px)}} • SL moves to Entry</div></div>
+      <div><div style="font-size:10.5px;font-weight:800;color:#00ff9d">TP1 (+5.0% ROE) ${{pos.tp1_done ? '✓ HIT' : ''}}</div><div style="font-size:9px;color:#94a3b8">${{fmtINR(tp1Px)}} • SL moves to Entry</div></div>
       <div style="font-size:11px;font-weight:800;color:#00ff9d">+₹${{tp1Profit.toFixed(2)}}</div>
     </div>
     <div class="tp-card">
-      <div><div style="font-size:10.5px;font-weight:800;color:#00ff9d">TP2 (+10.0% ROE) ${{pos.tp2_done ? '✓' : ''}}</div><div style="font-size:9px;color:#94a3b8">${{fmtINR(tp2Px)}} • SL moves to TP1</div></div>
+      <div><div style="font-size:10.5px;font-weight:800;color:#00ff9d">TP2 (+10.0% ROE) ${{pos.tp2_done ? '✓ HIT' : ''}}</div><div style="font-size:9px;color:#94a3b8">${{fmtINR(tp2Px)}} • SL moves to TP1</div></div>
       <div style="font-size:11px;font-weight:800;color:#00ff9d">+₹${{tp2Profit.toFixed(2)}}</div>
     </div>
     <div class="tp-card">
@@ -865,8 +964,36 @@ function renderModalContent() {{
       <div style="font-size:11px;font-weight:800;color:${{slPnl >= 0 ? '#00ff9d' : '#ff4d6d'}}">${{slPnl >= 0 ? '+' : ''}}₹${{slPnl.toFixed(2)}} (${{slRoe.toFixed(1)}}%)</div>
     </div>
 
-    <button class="m-close-btn" onclick="closePositionInstant('${{modalPairKey}}', 'MANUAL', ${{curPx}}); closeTradeModal(); updateRealtimeMetrics();">CLOSE TRADE NOW (INSTANT)</button>
+    <button class="m-close-btn" onclick="closePositionInstant('${{modalPairKey}}', 'MANUAL', 'Manual Instant Close', ${{curPx}}); closeTradeModal(); updateRealtimeMetrics();">CLOSE TRADE NOW (INSTANT)</button>
   `;
+}}
+
+function openLedgerModal(idx) {{
+  const r = allLedgerRows[idx];
+  if (!r) return;
+  const pVal = parseFloat(r.pnl || 0);
+  const pCol = pVal >= 0 ? "#00ff9d" : "#ff4d6d";
+  const mVal = parseFloat(r.margin || 0);
+  const ePx = parseFloat(r.entry_px || r.price || 0);
+  const cPx = parseFloat(r.price || 0);
+
+  document.getElementById("lm-title").innerHTML = `${{r.pair}} <span style="color:#38bdf8;font-size:11.5px">${{r.side}}</span>`;
+  document.getElementById("lm-body").innerHTML = `
+    <div class="m-row"><span class="m-lbl">Trigger / Status:</span><span class="m-val" style="color:#00ff9d">${{r.trigger || r.side}}</span></div>
+    <div class="m-row"><span class="m-lbl">Trade Reason:</span><span class="m-val" style="color:#38bdf8">${{r.reason || '4H+1H+15m MTF Setup'}}</span></div>
+    <div class="m-row"><span class="m-lbl">Open Date & Time (Sec):</span><span class="m-val">${{r.open_time || r.time}}</span></div>
+    <div class="m-row"><span class="m-lbl">Close / Exec Time (Sec):</span><span class="m-val">${{r.time}}</span></div>
+    <div class="m-row"><span class="m-lbl">Amount / Margin Used:</span><span class="m-val" style="color:#f59e0b">${{mVal > 0 ? fmtINR(mVal) + ' (5x: ' + fmtINR(mVal * 5) + ')' : '5x Futures Allocation'}}</span></div>
+    <div class="m-row"><span class="m-lbl">Open (Entry) Price:</span><span class="m-val">${{fmtINR(ePx)}}</span></div>
+    <div class="m-row"><span class="m-lbl">Close / Fill Price:</span><span class="m-val">${{fmtINR(cPx)}}</span></div>
+    <div class="m-row"><span class="m-lbl">0.04% Futures Fee:</span><span class="m-val" style="color:#f59e0b">₹${{parseFloat(r.fee || 0).toFixed(2)}}</span></div>
+    <div class="m-row"><span class="m-lbl">Net Realized P&L:</span><span class="m-val" style="color:${{pCol}};font-size:13px">${{pVal >= 0 ? '+' : ''}}₹${{pVal.toFixed(2)}}</span></div>
+  `;
+  document.getElementById("ledger-modal").style.display = "flex";
+}}
+
+function closeLedgerModal() {{
+  document.getElementById("ledger-modal").style.display = "none";
 }}
 
 function renderScanner() {{
@@ -899,7 +1026,6 @@ function bookPartialProfit(pairKey, stage, exitPrice, fraction) {{
   const uid = String(pos.opened_ts || "");
   const lockId = `${{pairKey}}_tp${{stage}}_${{uid}}`;
 
-  // Hard lock check so TP1/TP2 can NEVER fire twice
   if (tpLockMap[lockId]) {{
     if (stage === 1) pos.tp1_done = true;
     if (stage === 2) pos.tp2_done = true;
@@ -917,6 +1043,7 @@ function bookPartialProfit(pairKey, stage, exitPrice, fraction) {{
   const side = pos.side;
   const exitFill = side === "LONG" ? exitPrice * 0.99975 : exitPrice * 1.00025;
   const bookQty = pos.qty * fraction;
+  const bookMargin = pos.margin * fraction;
   const fee = (exitFill * bookQty) * EFF_FEE;
   const rawPnl = side === "LONG" ? (exitFill - pos.entry) * bookQty : (pos.entry - exitFill) * bookQty;
   const realized = rawPnl - fee;
@@ -931,20 +1058,29 @@ function bookPartialProfit(pairKey, stage, exitPrice, fraction) {{
   pos.margin *= (1 - fraction);
   pos.sl = side === "LONG" ? Math.max(pos.sl, pos.entry * 1.0014) : Math.min(pos.sl, pos.entry * 0.9986);
 
-  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false, hour:'2-digit', minute:'2-digit'}});
-  rtState.closed_logs.unshift({{
+  const nowStr = getISTFullDateTime();
+  const fullAction = `TP${{stage}} ${{side}}`;
+  const trigDesc = stage === 1 ? "TP1 (+5.0% ROE Hit)" : "TP2 (+10.0% ROE Hit)";
+  const logEntry = {{
     time: nowStr,
     pair: pos.label || pairKey.replace("-USD", "/INR"),
-    side: `TP${{stage}} ${{side}}`,
+    side: fullAction,
     price: exitFill.toFixed(2),
     fee: fee.toFixed(2),
-    pnl: realized.toFixed(2)
-  }});
+    pnl: realized.toFixed(2),
+    open_time: pos.open_time_str || nowStr,
+    margin: bookMargin.toFixed(2),
+    entry_px: pos.entry.toFixed(2),
+    trigger: trigDesc,
+    reason: pos.reason || "4H+1H+15m MTF Align"
+  }};
+  rtState.closed_logs.unshift(logEntry);
   saveRT();
   renderLedger();
+  pushSyncToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr, logEntry, true, stage);
 }}
 
-function closePositionInstant(pairKey, reasonTag, exitPrice) {{
+function closePositionInstant(pairKey, reasonTag, triggerText, exitPrice) {{
   const pos = rtState.positions[pairKey];
   if (!pos || pos.closing) return;
   pos.closing = true;
@@ -961,16 +1097,22 @@ function closePositionInstant(pairKey, reasonTag, exitPrice) {{
   rtState.total_trades += 1;
   if (realized > 0) rtState.wins += 1;
 
-  const nowStr = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata', hour12:false, hour:'2-digit', minute:'2-digit'}});
+  const nowStr = getISTFullDateTime();
   const fullAction = `${{reasonTag}} ${{side}}`;
-  rtState.closed_logs.unshift({{
+  const logEntry = {{
     time: nowStr,
     pair: pos.label || pairKey.replace("-USD", "/INR"),
     side: fullAction,
     price: exitFill.toFixed(2),
     fee: fee.toFixed(2),
-    pnl: realized.toFixed(2)
-  }});
+    pnl: realized.toFixed(2),
+    open_time: pos.open_time_str || nowStr,
+    margin: pos.margin.toFixed(2),
+    entry_px: pos.entry.toFixed(2),
+    trigger: triggerText,
+    reason: pos.reason || "4H+1H+15m MTF Align"
+  }};
+  rtState.closed_logs.unshift(logEntry);
 
   if (pos.opened_ts) {{
     manualClosedMap[pairKey] = pos.opened_ts;
@@ -980,18 +1122,30 @@ function closePositionInstant(pairKey, reasonTag, exitPrice) {{
   delete rtState.positions[pairKey];
   saveRT();
   renderLedger();
-  pushCloseToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr);
+  pushSyncToGitHub(pairKey, fullAction, exitFill, fee, realized, nowStr, logEntry, false, 0);
 }}
 
-const BASE_LEDGER_HTML = document.getElementById("ledger-body").innerHTML;
 function renderLedger() {{
+  allLedgerRows = [...rtState.closed_logs, ...BOOT.base_ledger];
   const tbody = document.getElementById("ledger-body");
-  const extraRows = rtState.closed_logs.map(r => {{
-    const pVal = parseFloat(r.pnl);
+  if (!allLedgerRows.length) {{
+    tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting MTF A+ Signal...</td></tr>";
+    return;
+  }}
+  tbody.innerHTML = allLedgerRows.map((r, idx) => {{
+    const pVal = parseFloat(r.pnl || 0);
     const col = pVal >= 0 ? "#00ff9d" : "#ff4d6d";
-    return `<tr><td>${{r.time}}</td><td><b>${{r.pair}}</b></td><td>${{r.side}}</td><td>₹${{r.price}}</td><td style="color:#94a3b8">₹${{r.fee}}</td><td style="color:${{col}}">${{pVal>=0?'+':''}}${{r.pnl}}</td></tr>`;
+    const pxVal = parseFloat(r.price || 0);
+    const feeVal = parseFloat(r.fee || 0);
+    return `<tr class="l-row" onclick="openLedgerModal(${{idx}})">
+      <td>${{r.time}}</td>
+      <td><b>${{r.pair}}</b></td>
+      <td>${{r.side}}</td>
+      <td>₹${{pxVal.toLocaleString('en-IN', {{minimumFractionDigits:2, maximumFractionDigits:2}})}}</td>
+      <td style="color:#94a3b8">₹${{feeVal.toFixed(2)}}</td>
+      <td style="color:${{col}};font-weight:800">${{pVal >= 0 ? '+' : ''}}${{pVal.toFixed(2)}}</td>
+    </tr>`;
   }}).join("");
-  tbody.innerHTML = extraRows + BASE_LEDGER_HTML;
 }}
 
 function updateRealtimeMetrics() {{
@@ -1000,6 +1154,7 @@ function updateRealtimeMetrics() {{
   try {{
     let unrTotal = 0;
     let usedMargin = 0;
+    let liveExitFees = 0;
     const posKeys = Object.keys(rtState.positions);
     const activeGrid = document.getElementById("active-grid");
 
@@ -1033,13 +1188,17 @@ function updateRealtimeMetrics() {{
           bookPartialProfit(key, 2, curPx, 0.50);
           continue;
         }}
+        if (roe >= 18.0) {{
+          closePositionInstant(key, "TP3", "TP3 (+18.0% Full Target Hit)", curPx);
+          continue;
+        }}
 
         if (pos.side === "LONG" && curPx <= pos.sl) {{
-          closePositionInstant(key, isZeroLossLocked ? "LOCK" : "SL", curPx);
+          closePositionInstant(key, isZeroLossLocked ? "LOCK" : "SL", isZeroLossLocked ? "Trailing Profit Lock SL Hit" : "Stop Loss Hit", curPx);
           continue;
         }}
         if (pos.side === "SHORT" && curPx >= pos.sl) {{
-          closePositionInstant(key, isZeroLossLocked ? "LOCK" : "SL", curPx);
+          closePositionInstant(key, isZeroLossLocked ? "LOCK" : "SL", isZeroLossLocked ? "Trailing Profit Lock SL Hit" : "Stop Loss Hit", curPx);
           continue;
         }}
 
@@ -1049,6 +1208,7 @@ function updateRealtimeMetrics() {{
 
         unrTotal += netPnl;
         usedMargin += pos.margin;
+        liveExitFees += estFee;
 
         const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
         const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
@@ -1063,7 +1223,7 @@ function updateRealtimeMetrics() {{
             <div class="meta">Entry: ${{fmtINR(pos.entry)}}</div>
             <div class="meta" style="color:#38bdf8">SL: ${{fmtINR(pos.sl)}} ${{lockBadge}}</div>
             <div class="badge">${{pos.reason || '4H+1H+15m MTF Align'}}</div>
-            <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${{key}}', 'MANUAL', ${{curPx}}); updateRealtimeMetrics();">CLOSE TRADE NOW</button>
+            <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${{key}}', 'MANUAL', 'Manual Instant Close', ${{curPx}}); updateRealtimeMetrics();">CLOSE TRADE NOW</button>
           </div>`;
       }}
       activeGrid.innerHTML = cardsOut;
@@ -1076,6 +1236,10 @@ function updateRealtimeMetrics() {{
     const netRoi = ((totalEq - 100000) / 100000) * 100;
     const wr = rtState.total_trades > 0 ? (rtState.wins / rtState.total_trades) * 100 : 0;
 
+    // Live per-second fluctuating Today's Net P&L and Fees
+    const liveDailyNet = rtState.daily_pnl + unrTotal;
+    const liveTotalFees = rtState.total_fees + liveExitFees;
+
     document.getElementById("total-eq").innerText = fmtINR(totalEq);
     document.getElementById("net-roi").innerText = (netRoi >= 0 ? "+" : "") + netRoi.toFixed(2) + "%";
     const unrEl = document.getElementById("unr-pnl");
@@ -1087,9 +1251,10 @@ function updateRealtimeMetrics() {{
     document.getElementById("slot-count").innerText = `${{Object.keys(rtState.positions).length}}/3`;
 
     const dpEl = document.getElementById("daily-pnl");
-    dpEl.innerText = (rtState.daily_pnl >= 0 ? "+" : "") + rtState.daily_pnl.toFixed(2) + " ₹";
-    dpEl.style.color = rtState.daily_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
-    document.getElementById("total-fees").innerText = rtState.total_fees.toFixed(2);
+    dpEl.innerText = (liveDailyNet >= 0 ? "+" : "") + liveDailyNet.toFixed(2) + " ₹";
+    dpEl.style.color = liveDailyNet >= 0 ? "#00ff9d" : "#ff4d6d";
+    document.getElementById("realized-pnl").innerText = (rtState.daily_pnl >= 0 ? "+" : "") + rtState.daily_pnl.toFixed(2);
+    document.getElementById("total-fees").innerText = liveTotalFees.toFixed(2);
     document.getElementById("trade-count").innerText = rtState.total_trades;
     document.getElementById("wr-pf").innerText = `${{wr.toFixed(0)}}% / ${{BOOT.profit_factor.toFixed(2)}}x`;
   }} finally {{
@@ -1160,14 +1325,16 @@ pollLTERestPrices();
 setInterval(pollLTERestPrices, 800);
 
 setInterval(() => {{
-  const t = new Date().toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata'}});
-  document.getElementById("clk").innerHTML = t + "<br>IST";
+  const d = new Date();
+  const datePart = d.toLocaleDateString('en-GB', {{timeZone:'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric'}});
+  const timePart = d.toLocaleTimeString('en-IN', {{timeZone:'Asia/Kolkata'}});
+  document.getElementById("clk").innerHTML = datePart + "<br>" + timePart;
 }}, 1000);
 </script>
 </body></html>"""
     with open("index.html", "w") as f:
         f.write(html)
-    print("ApexQuant v19.0 Pure INR Pro Updated Successfully!")
+    print("ApexQuant v20.0 Pure INR Pro Updated Successfully!")
 
 if __name__ == "__main__":
     main()
