@@ -2,111 +2,380 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta http-equiv="refresh" content="60">
-<title>SAIF'S APEXQUANT // v13.0_quantum_pro</title>
+<title>SAIF'S APEXQUANT // v15.0_coindcx_futures</title>
 <style>
-body{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:14px}
-.header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px}
-.title{font-size:16px;font-weight:900;color:#00ff9d;letter-spacing:0.5px}
-.sub{font-size:10px;color:#38bdf8;margin-top:3px}
-.clock{font-size:11px;color:#e2e8f0;background:#0f172a;padding:6px 10px;border-radius:8px;border:1px solid #1e293b}
-.sec{font-size:11px;font-weight:700;color:#38bdf8;letter-spacing:1px;margin:14px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
-.card{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:12px}
+*{box-sizing:border-box}
+body{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:12px}
+.header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:12px;gap:8px}
+.title{font-size:14.5px;font-weight:900;color:#00ff9d;letter-spacing:0.3px}
+.sub{font-size:10px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:#00ff9d;display:inline-block;box-shadow:0 0 8px #00ff9d;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.hdr-right{display:flex;align-items:center;gap:6px}
+.clock{font-size:10.5px;color:#e2e8f0;background:#0f172a;padding:6px 8px;border-radius:8px;border:1px solid #1e293b;text-align:center;line-height:1.2}
+.sync-btn{background:#00ff9d;color:#05080f;border:none;border-radius:8px;padding:7px 10px;font-size:10.5px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;box-shadow:0 0 12px #00ff9d44}
+.sync-btn:active{transform:scale(0.94)}
+.sec{font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.7px;margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.card{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:11px;transition:border-color 0.15s,transform 0.1s;cursor:pointer}
+.card:active{transform:scale(0.98)}
 .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.price{font-size:18px;font-weight:800;color:#fff;margin:4px 0}
-.meta{font-size:11px;color:#94a3b8;margin-bottom:4px}
-.badge{display:inline-block;font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:4px}
-table{width:100%;border-collapse:collapse;background:#0b111e;border-radius:12px;overflow:hidden;font-size:11px}
-th,td{padding:8px;text-align:left;border-bottom:1px solid #1e293b}
+.price{font-size:16.5px;font-weight:800;color:#fff;margin:3px 0;transition:color 0.12s}
+.flash-up{color:#00ff9d !important}
+.flash-dn{color:#ff4d6d !important}
+.meta{font-size:10.5px;color:#94a3b8;margin-bottom:3px;line-height:1.35}
+.badge{display:block;font-size:10px;font-weight:700;padding:5px 7px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lock-tag{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;margin-left:4px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.tab-btn{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.tab-btn.active{background:#00ff9d;color:#05080f;border-color:#00ff9d}
+.close-btn{margin-top:6px;width:100%;background:#1e1b2e;color:#ff4d6d;border:1px solid #ff4d6d55;border-radius:6px;padding:5px;font-size:10px;font-weight:800;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#0b111e;border-radius:12px;overflow:hidden;font-size:10.5px}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #1e293b}
 th{color:#94a3b8;background:#070b14}
 </style>
 </head>
 <body>
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v13.0_quantum_pro</div>
-    <div class="sub">2026-12-06 15:55:33 IST • 5x ISOLATED • 0.04% FEE • AUTO-QUANT</div>
+    <div class="title">SAIF'S APEXQUANT // v15.0_futures</div>
+    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">COINDCX FUTURES • 0.059% FEE+GST • 0% TDS</span></div>
   </div>
-  <div class="clock" id="clk">03:55:33 PM IST</div>
+  <div class="hdr-right">
+    <div class="clock" id="clk">04:04:58 PM<br>IST</div>
+    <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
+  </div>
 </div>
+
 <div class="grid">
-  <div class="card"><div class="meta">TOTAL PORTFOLIO EQUITY (-0.10%)</div><div class="price" style="color:#00ff9d">₹99,900.02</div><div class="meta">Unrealized: +0.00 ₹ | 1$ = ₹92.96</div></div>
-  <div class="card"><div class="meta">WALLET & TRADE ALLOCATION</div><div class="meta" style="color:#f59e0b;font-weight:700">In Trades: ₹49,987.50</div><div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: ₹49,912.52</div><div class="meta">Leverage: 5x Isolated | Slots: 2/3</div></div>
-  <div class="card"><div class="meta">DAILY NET P&L (0% TDS)</div><div class="price" style="color:#ff4d6d">-99.97 ₹</div><div class="meta">BTC: NORMAL | Fees: ₹99.97</div></div>
-  <div class="card"><div class="meta">WIN RATE / PF (0 trades)</div><div class="price">0% / 0.00x</div><div class="meta">Auto-Sync • Every 5 Mins</div></div>
+  <div class="card" style="cursor:default">
+    <div class="meta">TOTAL FUTURES EQUITY (<span id="net-roi">+0.00%</span>)</div>
+    <div class="price" style="color:#00ff9d" id="total-eq">₹99,841.08</div>
+    <div class="meta">Unrealized: <span id="unr-pnl">+0.00 ₹</span> | 1$ = ₹92.96</div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="meta">FUTURES MARGIN & WALLET</div>
+    <div class="meta" style="color:#f59e0b;font-weight:700">In Trades: <span id="used-margin">₹0.00</span></div>
+    <div class="meta" style="color:#00ff9d;font-weight:700">Free Wallet: <span id="free-wallet">₹99,841.08</span></div>
+    <div class="meta">5x Isolated | Slots: <span id="slot-count">0/3</span></div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="meta">DAILY NET P&L (0% TDS)</div>
+    <div class="price" id="daily-pnl">-158.92 ₹</div>
+    <div class="meta">BTC: NORMAL | Fee+GST: ₹<span id="total-fees">158.92</span></div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="meta">WIN RATE / PF (<span id="trade-count">0</span> trades)</div>
+    <div class="price" id="wr-pf">0% / 0.00x</div>
+    <div class="meta" style="color:#00ff9d">Zero-Loss Shield: ACTIVE</div>
+  </div>
 </div>
-<div class="sec">LIVE CANDLESTICK CHART (BTC/USDT REAL-TIME)</div>
-<div class="card" style="padding:0;overflow:hidden;height:280px;margin-bottom:14px">
-  <iframe src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+
+<div class="sec"><span>LIVE INTERACTIVE FUTURES CHART (<span id="active-chart-lbl">BTC/INR</span>)</span><span style="font-size:9.5px;color:#94a3b8">TAP COIN OR TRADE</span></div>
+<div class="tabs" id="chart-tabs">
+  <button class="tab-btn active" onclick="switchChart('BTC')">BTC/INR</button>
+  <button class="tab-btn" onclick="switchChart('ETH')">ETH/INR</button>
+  <button class="tab-btn" onclick="switchChart('SOL')">SOL/INR</button>
+  <button class="tab-btn" onclick="switchChart('TRX')">TRX/INR</button>
+  <button class="tab-btn" onclick="switchChart('XRP')">XRP/INR</button>
+  <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
-<div class="sec">ACTIVE TRADES (MARGIN, 5X LEVERAGE, SL RISK & TP)</div>
-<div class="grid">
-            <div class="card" style="border-color:#00ff9d">
-                <div class="row"><b>XRP/INR</b><span style="color:#00ff9d;font-weight:800">LONG 5x</span></div>
-                <div class="price" style="color:#ff4d6d">-50.00 ₹ (+0.0% ROE)</div>
-                <div class="meta">Margin: ₹25,000 | Entry: ₹69.65</div>
-                <div class="meta" style="color:#38bdf8">SL: ₹69.13 | TP1: ₹70.48</div>
-                <div class="badge">Quant EMA9/21 + MACD Bull</div>
-            </div>
-            <div class="card" style="border-color:#00ff9d">
-                <div class="row"><b>TRX/INR</b><span style="color:#00ff9d;font-weight:800">LONG 5x</span></div>
-                <div class="price" style="color:#ff4d6d">-49.98 ₹ (+0.0% ROE)</div>
-                <div class="meta">Margin: ₹24,988 | Entry: ₹24.08</div>
-                <div class="meta" style="color:#38bdf8">SL: ₹24.01 | TP1: ₹24.37</div>
-                <div class="badge">Quant EMA9/21 + MACD Bull</div>
-            </div></div>
-<div class="sec">24x7 QUANTUM SCANNER (LIVE STATUS)</div>
-<div class="grid">
-        <div class="card">
-            <div class="row"><b>BTC/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹4,182,524.91</div>
-            <div class="meta">RSI: 90.6 | ADX: 29.4 | Vol: 1.2x</div>
-            <div class="badge">HOLD (50%) | Awaiting Momentu</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>ETH/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹131,492.85</div>
-            <div class="meta">RSI: 75.0 | ADX: 46.1 | Vol: 0.5x</div>
-            <div class="badge">HOLD (50%) | Awaiting Momentu</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>SOL/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹5,584.11</div>
-            <div class="meta">RSI: 77.8 | ADX: 40.8 | Vol: 3.5x</div>
-            <div class="badge">HOLD (50%) | Awaiting Momentu</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>XRP/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹69.63</div>
-            <div class="meta">RSI: 68.7 | ADX: 34.7 | Vol: 1.6x</div>
-            <div class="badge">ACTIVE LONG (76%)</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>BNB/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹41,252.86</div>
-            <div class="meta">RSI: 82.4 | ADX: 36.4 | Vol: 2.4x</div>
-            <div class="badge">HOLD (50%) | Awaiting Momentu</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>TRX/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹24.07</div>
-            <div class="meta">RSI: 69.4 | ADX: 35.6 | Vol: 0.0x</div>
-            <div class="badge">ACTIVE LONG (76%)</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>DOGE/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹4.34</div>
-            <div class="meta">RSI: 71.5 | ADX: 48.9 | Vol: 1.3x</div>
-            <div class="badge">HOLD (50%) | Awaiting Momentu</div>
-        </div>
-        <div class="card">
-            <div class="row"><b>LINK/INR</b><span style="color:#00ff9d;font-size:11px;font-weight:700">BULL</span></div>
-            <div class="price">₹694.04</div>
-            <div class="meta">RSI: 75.3 | ADX: 33.5 | Vol: 2.3x</div>
-            <div class="badge">HOLD (50%) | Awaiting Momentu</div>
-        </div></div>
-<div class="sec">EXECUTION LEDGER</div>
-<table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Net P&L</th></tr></thead><tbody><tr><td>2026-12-06 15:55</td><td><b>TRX/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹24.08</td><td style='color:#ff4d6d'>-49.98 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>XRP/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹69.65</td><td style='color:#ff4d6d'>-50.00 ₹</td></tr></tbody></table>
-<script>setInterval(()=>{document.getElementById('clk').innerText=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'},1000);</script>
+<div class="card" style="padding:0;overflow:hidden;height:285px;margin-bottom:12px;cursor:default">
+  <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT.P&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
+</div>
+
+<div class="sec"><span>ACTIVE 5X FUTURES TRADES (AUTO PROFIT-LOCK)</span><span style="font-size:9.5px;color:#00ff9d">TAP FOR CHART</span></div>
+<div class="grid" id="active-grid"></div>
+
+<div class="sec"><span>COINDCX TOP-6 FUTURES SCANNER (LIVE ms)</span><span style="font-size:9.5px;color:#94a3b8">SYNCED: 16:04</span></div>
+<div class="grid" id="scanner-grid"></div>
+
+<div class="sec">COINDCX FUTURES EXECUTION LEDGER</div>
+<table><thead><tr><th>Time</th><th>Pair</th><th>Action</th><th>Fill (₹)</th><th>Fee+GST</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"><tr><td>2026-12-06 16:04</td><td><b>ETH/INR</b></td><td>OPEN LONG 5x (82%)</td><td>₹131,450.47</td><td style='color:#94a3b8'>₹58.94</td><td style='color:#ff4d6d'>-58.94 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>TRX/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹24.08</td><td style='color:#94a3b8'>₹49.98</td><td style='color:#ff4d6d'>-49.98 ₹</td></tr><tr><td>2026-12-06 15:55</td><td><b>XRP/INR</b></td><td>OPEN LONG 5x (76%)</td><td>₹69.65</td><td style='color:#94a3b8'>₹50.00</td><td style='color:#ff4d6d'>-50.00 ₹</td></tr></tbody></table>
+
+<script>
+const BOOT = {"usd_inr": 92.95999908447266, "capital": 99841.08398524999, "daily_pnl": -158.91601475, "total_fees": 158.91601475, "wins": 0, "total_trades": 0, "win_rate": 0.0, "profit_factor": 0.0, "btc_regime": "NORMAL", "positions": {"XRP-USD": {"side": "LONG", "margin": 25000.0, "entry": 69.64792862324646, "peak": 69.64792862324646, "qty": 1794.7410995691641, "sl": 69.13299607454967, "tp1": false, "opened_ts": 1796552733.6842766, "reason": "Quant EMA9/21 + MACD Bull", "tp1_done": false, "tp2_done": false}, "TRX-USD": {"side": "LONG", "margin": 24987.5, "entry": 24.077530747537896, "peak": 24.08387642029311, "qty": 5188.966481240016, "sl": 24.005319818573973, "tp1": false, "opened_ts": 1796552733.6842766, "reason": "Quant EMA9/21 + MACD Bull", "tp1_done": false, "tp2_done": false}, "ETH-USD": {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "side": "LONG", "margin": 19980.005, "entry": 131450.46727287723, "peak": 131450.46727287723, "qty": 0.7599822737230607, "sl": 130364.65791980142, "tp1": 132725.15439928623, "tp2": 134039.26483888313, "tp1_done": false, "tp2_done": false, "opened_ts": 1796553298.8647313, "reason": "A+ EMA9/21 & MACD Bull"}}, "cards": [{"pair": "BTC-USD", "sym": "BTC", "label": "BTC/INR", "price": 4163983.384, "rsi": 88.6, "adx": 29.4, "vol": 0.0, "trend": "BULL", "status": "HOLD (52%) \u2022 Waiting Trend Cross"}, {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "price": 131411.044, "rsi": 73.1, "adx": 46.1, "vol": 0.0, "trend": "BULL", "status": "ACTIVE LONG (82%)"}, {"pair": "SOL-USD", "sym": "SOL", "label": "SOL/INR", "price": 5583.1777, "rsi": 76.2, "adx": 40.8, "vol": 0.0, "trend": "BULL", "status": "HOLD (52%) \u2022 Waiting Trend Cross"}, {"pair": "TRX-USD", "sym": "TRX", "label": "TRX/INR", "price": 24.0839, "rsi": 67.1, "adx": 35.6, "vol": 0.0, "trend": "BULL", "status": "ACTIVE LONG 5x"}, {"pair": "XRP-USD", "sym": "XRP", "label": "XRP/INR", "price": 69.5806, "rsi": 66.5, "adx": 34.7, "vol": 0.0, "trend": "BULL", "status": "ACTIVE LONG 5x"}, {"pair": "BNB-USD", "sym": "BNB", "label": "BNB/INR", "price": 41213.8162, "rsi": 81.0, "adx": 36.4, "vol": 0.0, "trend": "BULL", "status": "HOLD (52%) \u2022 Waiting Trend Cross"}], "sync_ts": 1796553298864};
+const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
+const EFF_FEE = 0.00059; // 0.05% CoinDCX Futures + 18% GST
+let livePrices = {};
+let wsInstance = null;
+
+// Clean old localStorage keys so stale closed trades never reappear
+Object.keys(localStorage).forEach(k => {
+  if (k.startsWith("apex_rt_state_") && k !== "apex_rt_state_" + BOOT.sync_ts) {
+    localStorage.removeItem(k);
+  }
+});
+
+const STORAGE_KEY = "apex_rt_state_" + BOOT.sync_ts;
+let rtState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+  capital: BOOT.capital,
+  daily_pnl: BOOT.daily_pnl,
+  total_fees: BOOT.total_fees,
+  wins: BOOT.wins,
+  total_trades: BOOT.total_trades,
+  positions: JSON.parse(JSON.stringify(BOOT.positions)),
+  closed_logs: []
+};
+
+function saveRT() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rtState));
+}
+
+function hardRefreshSystem() {
+  localStorage.removeItem(STORAGE_KEY);
+  const url = new URL(window.location.href);
+  url.searchParams.set("sync", Date.now());
+  window.location.href = url.toString();
+}
+
+function fmtINR(v) {
+  if (v >= 1000) return "₹" + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return "₹" + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+}
+
+function switchChart(sym) {
+  document.getElementById("active-chart-lbl").innerText = sym + "/INR";
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.classList.toggle("active", b.innerText.startsWith(sym));
+  });
+  const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=BINANCE%3A${sym}USDT.P&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0`;
+  const frame = document.getElementById("tv-frame");
+  if (frame.src !== tvUrl) frame.src = tvUrl;
+}
+
+function renderScanner() {
+  const grid = document.getElementById("scanner-grid");
+  grid.innerHTML = BOOT.cards.map(c => {
+    const p = livePrices[c.sym] || c.price;
+    const tCol = c.trend === "BULL" ? "#00ff9d" : "#ff4d6d";
+    return `
+      <div class="card" onclick="switchChart('${c.sym}')">
+        <div class="row"><b>${c.label}</b><span style="color:${tCol};font-size:11px;font-weight:800">${c.trend}</span></div>
+        <div class="price" id="px-${c.sym}">${fmtINR(p)}</div>
+        <div class="meta">RSI: ${c.rsi} | ADX: ${c.adx} | Vol: ${c.vol}x</div>
+        <div class="badge" title="${c.status}">${c.status}</div>
+      </div>`;
+  }).join("");
+}
+
+function bookPartialProfit(pairKey, stage, exitPrice, fraction) {
+  const pos = rtState.positions[pairKey];
+  if (!pos) return;
+  const side = pos.side;
+  const exitFill = side === "LONG" ? exitPrice * 0.9997 : exitPrice * 1.0003;
+  const bookQty = pos.qty * fraction;
+  const fee = (exitFill * bookQty) * EFF_FEE;
+  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * bookQty : (pos.entry - exitFill) * bookQty;
+  const realized = rawPnl - fee;
+
+  rtState.capital += realized;
+  rtState.daily_pnl += realized;
+  rtState.total_fees += fee;
+  rtState.wins += 1;
+  rtState.total_trades += 1;
+
+  pos.qty -= bookQty;
+  pos.margin *= (1 - fraction);
+  // Lock Zero-Loss Breakeven SL after booking TP1
+  pos.sl = side === "LONG" ? Math.max(pos.sl, pos.entry * 1.0018) : Math.min(pos.sl, pos.entry * 0.9982);
+  if (stage === 1) pos.tp1_done = true;
+  if (stage === 2) pos.tp2_done = true;
+
+  const nowStr = new Date().toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata', hour12:false});
+  rtState.closed_logs.unshift({
+    time: nowStr,
+    pair: pos.label || pairKey.replace("-USD", "/INR"),
+    side: `TP${stage} BOOK (${side})`,
+    price: exitFill.toFixed(2),
+    fee: fee.toFixed(2),
+    pnl: realized.toFixed(2)
+  });
+  saveRT();
+  renderLedger();
+}
+
+function closePositionInstant(pairKey, reasonTag, exitPrice) {
+  const pos = rtState.positions[pairKey];
+  if (!pos) return;
+  const side = pos.side;
+  const exitFill = side === "LONG" ? exitPrice * 0.9997 : exitPrice * 1.0003;
+  const fee = (exitFill * pos.qty) * EFF_FEE;
+  const rawPnl = side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
+  const realized = rawPnl - fee;
+
+  rtState.capital += realized;
+  rtState.daily_pnl += realized;
+  rtState.total_fees += fee;
+  rtState.total_trades += 1;
+  if (realized > 0) rtState.wins += 1;
+
+  const nowStr = new Date().toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata', hour12:false});
+  rtState.closed_logs.unshift({
+    time: nowStr,
+    pair: pos.label || pairKey.replace("-USD", "/INR"),
+    side: reasonTag + " " + side,
+    price: exitFill.toFixed(2),
+    fee: fee.toFixed(2),
+    pnl: realized.toFixed(2)
+  });
+
+  delete rtState.positions[pairKey];
+  saveRT();
+  renderLedger();
+  updateRealtimeMetrics();
+}
+
+function renderLedger() {
+  if (!rtState.closed_logs.length) return;
+  const tbody = document.getElementById("ledger-body");
+  const extraRows = rtState.closed_logs.map(r => {
+    const col = parseFloat(r.pnl) >= 0 ? "#00ff9d" : "#ff4d6d";
+    return `<tr><td>${r.time}</td><td><b>${r.pair}</b></td><td>${r.side}</td><td>₹${r.price}</td><td style="color:#94a3b8">₹${r.fee}</td><td style="color:${col}">${parseFloat(r.pnl)>=0?'+':''}${r.pnl} ₹</td></tr>`;
+  }).join("");
+  tbody.innerHTML = extraRows + tbody.innerHTML;
+}
+
+function updateRealtimeMetrics() {
+  let unrTotal = 0;
+  let usedMargin = 0;
+  const posKeys = Object.keys(rtState.positions);
+  const activeGrid = document.getElementById("active-grid");
+
+  if (posKeys.length === 0) {
+    activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:11px;cursor:default">Scanning Top-6 CoinDCX Futures Pairs (A+ Momentum + Zero-Loss Shield Ready)...</div>';
+  } else {
+    let cardsOut = "";
+    for (const key of posKeys) {
+      const pos = rtState.positions[key];
+      const sym = pos.sym || key.replace("-USD", "");
+      const curPx = livePrices[sym] || pos.entry;
+      const exitFill = pos.side === "LONG" ? curPx * 0.9997 : curPx * 1.0003;
+      const roe = ((pos.side === "LONG" ? (exitFill - pos.entry) : (pos.entry - exitFill)) / pos.entry) * 100 * 5.0;
+
+      // Zero-Loss Auto Breakeven Lock at +2.5% ROE
+      const zeroLossBE = pos.side === "LONG" ? pos.entry * 1.0018 : pos.entry * 0.9982;
+      let isZeroLossLocked = false;
+      if (roe >= 2.5) {
+        if (pos.side === "LONG" && pos.sl < zeroLossBE) { pos.sl = zeroLossBE; saveRT(); }
+        if (pos.side === "SHORT" && pos.sl > zeroLossBE) { pos.sl = zeroLossBE; saveRT(); }
+      }
+      if ((pos.side === "LONG" && pos.sl >= zeroLossBE) || (pos.side === "SHORT" && pos.sl <= zeroLossBE)) {
+        isZeroLossLocked = true;
+      }
+
+      // Millisecond Partial Profit Booking (TP1 at +5% ROE, TP2 at +10% ROE)
+      if (roe >= 5.0 && !pos.tp1_done) { bookPartialProfit(key, 1, curPx, 0.40); return; }
+      if (roe >= 10.0 && !pos.tp2_done) { bookPartialProfit(key, 2, curPx, 0.50); return; }
+
+      // Millisecond Stop-Loss / Zero-Loss Shield Execution
+      if (pos.side === "LONG" && curPx <= pos.sl) {
+        closePositionInstant(key, isZeroLossLocked ? "PROFIT LOCK EXIT" : "SL SHIELD", curPx);
+        return;
+      }
+      if (pos.side === "SHORT" && curPx >= pos.sl) {
+        closePositionInstant(key, isZeroLossLocked ? "PROFIT LOCK EXIT" : "SL SHIELD", curPx);
+        return;
+      }
+
+      const gross = pos.side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
+      const estFee = (exitFill * pos.qty) * EFF_FEE;
+      const netPnl = gross - estFee;
+
+      unrTotal += netPnl;
+      usedMargin += pos.margin;
+
+      const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
+      const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
+      const tp1Val = pos.tp1 || (pos.side === "LONG" ? pos.entry * 1.01 : pos.entry * 0.99);
+      const lockBadge = isZeroLossLocked ? '<span class="lock-tag">ZERO-LOSS LOCKED</span>' : '';
+
+      cardsOut += `
+        <div class="card" style="border-color:${sCol}" onclick="switchChart('${sym}')">
+          <div class="row"><b>${sym}/INR</b><span style="color:${sCol};font-size:11px;font-weight:800">${pos.side} 5x</span></div>
+          <div class="price" style="color:${pCol}">${netPnl >= 0 ? '+' : ''}${netPnl.toFixed(2)} ₹ (${roe >= 0 ? '+' : ''}${roe.toFixed(2)}%)</div>
+          <div class="meta">Live: <b>${fmtINR(curPx)}</b> | Entry: ${fmtINR(pos.entry)}</div>
+          <div class="meta" style="color:#38bdf8">SL: ${fmtINR(pos.sl)} ${lockBadge}</div>
+          <div class="meta" style="color:#94a3b8">TP1 (+5% ROE): ${fmtINR(tp1Val)}</div>
+          <div class="badge">${pos.reason || 'A+ Futures 5x'}</div>
+          <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${key}', 'MANUAL BOOK', ${curPx})">BOOK PROFIT / CLOSE NOW</button>
+        </div>`;
+    }
+    activeGrid.innerHTML = cardsOut;
+  }
+
+  const totalEq = rtState.capital + unrTotal;
+  const freeWallet = Math.max(rtState.capital - usedMargin, 0);
+  const netRoi = ((totalEq - 100000) / 100000) * 100;
+  const wr = rtState.total_trades > 0 ? (rtState.wins / rtState.total_trades) * 100 : 0;
+
+  document.getElementById("total-eq").innerText = fmtINR(totalEq);
+  document.getElementById("net-roi").innerText = (netRoi >= 0 ? "+" : "") + netRoi.toFixed(2) + "%";
+  const unrEl = document.getElementById("unr-pnl");
+  unrEl.innerText = (unrTotal >= 0 ? "+" : "") + unrTotal.toFixed(2) + " ₹";
+  unrEl.style.color = unrTotal >= 0 ? "#00ff9d" : "#ff4d6d";
+
+  document.getElementById("used-margin").innerText = fmtINR(usedMargin);
+  document.getElementById("free-wallet").innerText = fmtINR(freeWallet);
+  document.getElementById("slot-count").innerText = `${posKeys.length}/3`;
+
+  const dpEl = document.getElementById("daily-pnl");
+  dpEl.innerText = (rtState.daily_pnl >= 0 ? "+" : "") + rtState.daily_pnl.toFixed(2) + " ₹";
+  dpEl.style.color = rtState.daily_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
+  document.getElementById("total-fees").innerText = rtState.total_fees.toFixed(2);
+  document.getElementById("trade-count").innerText = rtState.total_trades;
+  document.getElementById("wr-pf").innerText = `${wr.toFixed(0)}% / ${BOOT.profit_factor.toFixed(2)}x`;
+}
+
+BOOT.cards.forEach(c => { livePrices[c.sym] = c.price; });
+renderScanner();
+updateRealtimeMetrics();
+
+function startMillisecondStream() {
+  if (wsInstance) try { wsInstance.close(); } catch(e) {}
+  const streams = SYMS.map(s => s.toLowerCase() + "usdt@aggTrade").join("/");
+  wsInstance = new WebSocket("wss://stream.binance.com:9443/stream?streams=" + streams);
+
+  wsInstance.onopen = () => {
+    document.getElementById("ws-status").innerText = "COINDCX FUTURES LIVE (ms) • 0.059% FEE+GST";
+    document.getElementById("ws-dot").style.background = "#00ff9d";
+  };
+
+  wsInstance.onmessage = (evt) => {
+    const msg = JSON.parse(evt.data);
+    if (!msg.data || !msg.data.s) return;
+    const sym = msg.data.s.replace("USDT", "");
+    const usdtPx = parseFloat(msg.data.p);
+    const inrPx = usdtPx * BOOT.usd_inr;
+
+    const oldPx = livePrices[sym] || inrPx;
+    livePrices[sym] = inrPx;
+
+    const el = document.getElementById("px-" + sym);
+    if (el) {
+      el.innerText = fmtINR(inrPx);
+      if (inrPx > oldPx) {
+        el.classList.remove("flash-dn");
+        el.classList.add("flash-up");
+      } else if (inrPx < oldPx) {
+        el.classList.remove("flash-up");
+        el.classList.add("flash-dn");
+      }
+    }
+    updateRealtimeMetrics();
+  };
+
+  wsInstance.onclose = () => {
+    document.getElementById("ws-status").innerText = "RECONNECTING STREAM...";
+    document.getElementById("ws-dot").style.background = "#f59e0b";
+    setTimeout(startMillisecondStream, 1200);
+  };
+}
+
+startMillisecondStream();
+setInterval(() => {
+  const t = new Date().toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata'});
+  document.getElementById("clk").innerHTML = t + "<br>IST";
+}, 1000);
+</script>
 </body></html>

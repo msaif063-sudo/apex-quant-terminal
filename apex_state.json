@@ -1,7 +1,7 @@
 {
-  "version": "v13_quantum_pro",
+  "version": "v15_coindcx_futures",
   "currency": "INR",
-  "capital": 99900.025,
+  "capital": 99841.08398524999,
   "peak_equity": 100000.0,
   "positions": {
     "XRP-USD": {
@@ -13,28 +13,49 @@
       "sl": 69.13299607454967,
       "tp1": false,
       "opened_ts": 1796552733.6842766,
-      "reason": "Quant EMA9/21 + MACD Bull"
+      "reason": "Quant EMA9/21 + MACD Bull",
+      "tp1_done": false,
+      "tp2_done": false
     },
     "TRX-USD": {
       "side": "LONG",
       "margin": 24987.5,
       "entry": 24.077530747537896,
-      "peak": 24.077530747537896,
+      "peak": 24.08387642029311,
       "qty": 5188.966481240016,
       "sl": 24.005319818573973,
       "tp1": false,
       "opened_ts": 1796552733.6842766,
-      "reason": "Quant EMA9/21 + MACD Bull"
+      "reason": "Quant EMA9/21 + MACD Bull",
+      "tp1_done": false,
+      "tp2_done": false
+    },
+    "ETH-USD": {
+      "pair": "ETH-USD",
+      "sym": "ETH",
+      "label": "ETH/INR",
+      "side": "LONG",
+      "margin": 19980.005,
+      "entry": 131450.46727287723,
+      "peak": 131450.46727287723,
+      "qty": 0.7599822737230607,
+      "sl": 130364.65791980142,
+      "tp1": 132725.15439928623,
+      "tp2": 134039.26483888313,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1796553298.8647313,
+      "reason": "A+ EMA9/21 & MACD Bull"
     }
   },
-  "daily_pnl": -99.975,
+  "daily_pnl": -158.91601475,
   "last_day": "2026-12-06",
   "cooldown": {},
   "wins": 0,
   "total_trades": 0,
   "gross_profit": 0.0,
   "gross_loss": 0.0,
-  "total_fees": 99.975,
+  "total_fees": 158.91601475,
   "equity_history": [
     100000.0,
     99900.02
