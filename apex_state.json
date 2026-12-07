@@ -1,7 +1,7 @@
 {
   "version": "v20_0_inr_pro",
   "currency": "INR",
-  "capital": 112289.24067168366,
+  "capital": 110413.24581995266,
   "peak_equity": 100000,
   "positions": {
     "TRX-USD": {
@@ -11,9 +11,9 @@
       "side": "LONG",
       "margin": 12000,
       "entry": 24.496777649254778,
-      "peak": 24.69194460513063,
+      "peak": 24.722403228256553,
       "qty": 2449.301735072297,
-      "sl": 24.60552279901267,
+      "sl": 24.635874816957656,
       "tp1": 24.735561535363484,
       "tp1_done": true,
       "tp2_done": false,
@@ -22,35 +22,53 @@
       "reason": "4H+1H+15m Bull Align",
       "confidence": 80
     },
-    "ETH-USD": {
-      "pair": "ETH-USD",
-      "sym": "ETH",
-      "label": "ETH/INR",
+    "BTC-USD": {
+      "pair": "BTC-USD",
+      "sym": "BTC",
+      "label": "BTC/INR",
       "side": "LONG",
-      "margin": 20000,
-      "entry": 140249.21349270415,
-      "peak": 140249.21349270415,
-      "qty": 0.7130164762400044,
-      "sl": 139231.0381270754,
-      "tp1": 141616.30155224312,
+      "margin": 20000.0,
+      "entry": 4421254.460129413,
+      "peak": 4421254.460129413,
+      "qty": 0.022618015068300985,
+      "sl": 4384745.043325389,
+      "tp1": 4464350.917001456,
       "tp1_done": false,
       "tp2_done": false,
-      "opened_ts": 1796634957.748523,
-      "open_time_str": "07 Dec 2026 14:45:57",
+      "opened_ts": 1796639827.8143246,
+      "open_time_str": "07 Dec 2026 16:07:07",
+      "reason": "4H+1H+15m Bull Align",
+      "confidence": 80
+    },
+    "XRP-USD": {
+      "pair": "XRP-USD",
+      "sym": "XRP",
+      "label": "XRP/INR",
+      "side": "LONG",
+      "margin": 20000.0,
+      "entry": 74.70059733507696,
+      "peak": 74.70059733507696,
+      "qty": 1338.6773810045995,
+      "sl": 73.9370884057623,
+      "tp1": 75.42874612189726,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1796639827.8143246,
+      "open_time_str": "07 Dec 2026 16:07:07",
       "reason": "4H+1H+15m Bull Align",
       "confidence": 80
     }
   },
-  "daily_pnl": 5633.386522174971,
+  "daily_pnl": 3757.3916704439707,
   "last_day": "2026-12-07",
   "cooldown": {
-    "ETH-USD": 1796597853.557934
+    "ETH-USD": 1796641627.8143246
   },
   "wins": 19,
-  "total_trades": 21,
+  "total_trades": 22,
   "gross_profit": 14231.478127501807,
-  "gross_loss": 1463.3214410681483,
-  "total_fees": 880.1187685260844,
+  "gross_loss": 3259.316292799149,
+  "total_fees": 999.4160895137871,
   "equity_history": [
     100000,
     99900.02
