@@ -18,3 +18,5 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 03:57,BNB/INR,LOCK LONG,42562.25,26.06,134.95,,,,,
 07 Dec 2026 04:55:29,TRX/INR,MANUAL LONG,24.5,30.51,1278.98,06 Dec 2026 15:55:33,14992.5,24.08,Manual Instant Close,
 07 Dec 2026 05:04:25,TRX/INR,OPEN LONG (80%),24.5,40.0,-40.0,07 Dec 2026 05:04:25,20000.0,24.5,Entry Executed (80% Chance),4H+1H+15m Bull Align
+07 Dec 2026 06:08:36,BTC/INR,OPEN LONG (80%),4332474.12,40.0,-40.0,07 Dec 2026 06:08:36,20000.0,4332474.12,Entry Executed (80% Chance),4H+1H+15m Bull Align
+07 Dec 2026 06:08:36,XRP/INR,OPEN LONG (80%),71.89,40.0,-40.0,07 Dec 2026 06:08:36,20000.0,71.89,Entry Executed (80% Chance),4H+1H+15m Bull Align
