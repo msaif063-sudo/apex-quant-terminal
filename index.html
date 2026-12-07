@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
-<title>SAIF'S APEXQUANT // v20.0_inr_pro</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover">
+<title>SAIF'S APEXQUANT // v21.0_clean_pro</title>
 <style>
 *{box-sizing:border-box}
 html,body{max-width:100vw;overflow-x:hidden}
-body{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:10px}
+body{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,monospace;margin:0;padding:calc(env(safe-area-inset-top, 12px) + 8px) 10px 18px}
 .header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;gap:5px}
 .title{font-size:13px;font-weight:900;color:#00ff9d;letter-spacing:0.2px}
 .sub{font-size:9px;color:#38bdf8;margin-top:3px;display:flex;align-items:center;gap:4px}
@@ -34,6 +34,7 @@ body{background:#05080f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
 .badge{display:block;font-size:9px;font-weight:700;padding:4px 6px;border-radius:6px;background:#162032;color:#38bdf8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock-tag{display:inline-block;background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d55;font-size:8px;font-weight:800;padding:1px 4px;border-radius:4px;margin-left:2px}
 .chance-tag{display:inline-block;background:#38bdf822;color:#38bdf8;border:1px solid #38bdf855;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:4px}
+.tap-hint{font-size:8px;color:#00ff9d;background:#00ff9d15;padding:1px 5px;border-radius:4px;border:1px solid #00ff9d44}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:5px;margin-bottom:5px}
 .tab-btn{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
 .tab-btn.active{background:#00ff9d;color:#05080f;border-color:#00ff9d}
@@ -49,10 +50,10 @@ tr.l-row:active{background:#162032}
 #toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0f172a;color:#00ff9d;border:1px solid #00ff9d;padding:8px 14px;border-radius:8px;font-size:10.5px;font-weight:800;z-index:1200;display:none;box-shadow:0 4px 16px #000000cc;text-align:center;max-width:92vw}
 
 /* Popups */
-.modal-bg{position:fixed;inset:0;background:rgba(2,6,14,0.86);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}
-.modal-box{background:#0b1220;border:1px solid #1e293b;border-radius:14px;width:100%;max-width:400px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,0.85)}
+.modal-bg{position:fixed;inset:0;background:rgba(2,6,14,0.88);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}
+.modal-box{background:#0b1220;border:1px solid #1e293b;border-radius:14px;width:100%;max-width:400px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,0.85);max-height:88vh;overflow-y:auto}
 .m-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.m-title{font-size:14.5px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px}
+.m-title{font-size:14px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px}
 .m-x{background:#1e293b;color:#cbd5e1;border:none;border-radius:6px;width:26px;height:26px;font-size:14px;font-weight:800;cursor:pointer}
 .m-row{display:flex;justify-content:space-between;align-items:center;background:#070c16;border:1px solid #162033;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:10.5px;gap:8px}
 .m-lbl{color:#94a3b8;font-weight:600}
@@ -65,6 +66,17 @@ tr.l-row:active{background:#162032}
 </head>
 <body>
 <div id="toast"></div>
+
+<!-- 24-Hour & Portfolio Performance Popup -->
+<div class="modal-bg" id="pnl-modal" onclick="closePnlModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="m-hdr">
+      <div class="m-title">24H & PORTFOLIO AUDIT <span class="tap-hint">LIVE IST</span></div>
+      <button class="m-x" onclick="closePnlModal()">✕</button>
+    </div>
+    <div id="pm-body"></div>
+  </div>
+</div>
 
 <!-- Active Trade Details Popup -->
 <div class="modal-bg" id="trade-modal" onclick="closeTradeModal()">
@@ -90,35 +102,35 @@ tr.l-row:active{background:#162032}
 
 <div class="header">
   <div>
-    <div class="title">SAIF'S APEXQUANT // v20.0_inr_pro</div>
-    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">100% INR LIVE • 0.04% FEE • CLOUD SYNC</span></div>
+    <div class="title">SAIF'S APEXQUANT // v21.0_clean_pro</div>
+    <div class="sub"><span class="dot" id="ws-dot"></span><span id="ws-status">4H+1H STRICT SHIELD • 0.04% FEE</span></div>
   </div>
   <div class="hdr-right">
-    <div class="clock" id="clk">08 Dec 2026<br>01:45:32 AM</div>
+    <div class="clock" id="clk">08 Dec 2026<br>02:31:31 AM</div>
     <button class="tok-btn" id="tok-btn" onclick="configureGitHubToken()"><span>🔑</span><span>CLOUD</span></button>
     <button class="sync-btn" onclick="hardRefreshSystem()"><span>↻</span><span>SYNC</span></button>
   </div>
 </div>
 
 <div class="grid">
-  <div class="card" style="cursor:default">
-    <div class="meta">TOTAL EQUITY (<span id="net-roi">+0.00%</span>)</div>
+  <div class="card" onclick="openPnlModal()" style="border-color:#00ff9d44">
+    <div class="row"><span class="meta">TOTAL EQUITY (<span id="net-roi">+0.00%</span>)</span><span class="tap-hint">AUDIT</span></div>
     <div class="price" style="color:#00ff9d" id="total-eq">₹106,531.65</div>
-    <div class="meta">Unr: <span id="unr-pnl">+0.00 ₹</span> | ₹92.71</div>
+    <div class="meta">Unr: <span id="unr-pnl">+0.00 ₹</span> | ₹92.72</div>
   </div>
-  <div class="card" style="cursor:default">
-    <div class="meta">MARGIN & WALLET (5X)</div>
+  <div class="card" onclick="openPnlModal()">
+    <div class="row"><span class="meta">MARGIN & WALLET (5X)</span><span class="tap-hint">2/2 MAX</span></div>
     <div class="meta" style="color:#f59e0b;font-weight:700">Used: <span id="used-margin">₹0.00</span></div>
     <div class="meta" style="color:#00ff9d;font-weight:700">Free: <span id="free-wallet">₹106,531.65</span></div>
-    <div class="meta">Slots: <span id="slot-count">0/3</span> | Isolated</div>
+    <div class="meta">Slots: <span id="slot-count">0/2</span> | Isolated</div>
   </div>
-  <div class="card" style="cursor:default">
-    <div class="meta">TODAY NET P&L (LIVE)</div>
+  <div class="card" onclick="openPnlModal()" style="border-color:#38bdf844">
+    <div class="row"><span class="meta">TODAY 24H NET P&L</span><span class="tap-hint">TAP INFO</span></div>
     <div class="price" id="daily-pnl">+0.00 ₹</div>
     <div class="meta">Realized: <span id="realized-pnl">+0.00</span> | Fee: ₹<span id="total-fees">1183.23</span></div>
   </div>
-  <div class="card" style="cursor:default">
-    <div class="meta">WIN RATE (<span id="trade-count">26</span> trades)</div>
+  <div class="card" onclick="openPnlModal()">
+    <div class="row"><span class="meta">WIN RATE (<span id="trade-count">26</span> trades)</span><span class="tap-hint">LIVE FEED</span></div>
     <div class="price" id="wr-pf">77% / 1.97x</div>
     <div class="meta" style="color:#00ff9d" id="tick-badge">LTE Live • Tick #0</div>
   </div>
@@ -140,23 +152,23 @@ tr.l-row:active{background:#162032}
   <button class="tab-btn" onclick="switchChart('XRP')">XRP/INR</button>
   <button class="tab-btn" onclick="switchChart('BNB')">BNB/INR</button>
 </div>
-<div class="card" style="padding:0;overflow:hidden;height:270px;margin-bottom:10px;cursor:default">
+<div class="card" style="padding:0;overflow:hidden;height:260px;margin-bottom:10px;cursor:default">
   <iframe id="tv-frame" src="https://s.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT&interval=15&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0" style="width:100%;height:100%;border:0"></iframe>
 </div>
 
 <div class="sec"><span>ACTIVE 5X INR TRADES (TAP FOR DETAILS)</span><span style="font-size:9px;color:#00ff9d">REAL-TIME SL/TP</span></div>
 <div class="grid" id="active-grid"></div>
 
-<div class="sec"><span>4H • 1H • 15m INR SCANNER</span><span style="font-size:9px;color:#94a3b8">WIN CHANCE % LIVE</span></div>
+<div class="sec"><span>4H • 1H • 15m STRICT MTF SCANNER</span><span style="font-size:9px;color:#94a3b8">NO COUNTER-TREND</span></div>
 <div class="grid" id="scanner-grid"></div>
 
-<div class="sec"><span>COINDCX EXECUTION LEDGER (TAP ROW FOR FULL INFO)</span><span style="font-size:9px;color:#00ff9d">DATE+SEC</span></div>
+<div class="sec"><span>COINDCX EXECUTION LEDGER (TAP ROW FOR RECEIPT)</span><span style="font-size:9px;color:#00ff9d">DATE+SEC</span></div>
 <div class="tbl-wrap">
-  <table><thead><tr><th>Date & Time</th><th>Pair</th><th>Action</th><th>Fill</th><th>Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"></tbody></table>
+  <table><thead><tr><th>Date & Time (IST)</th><th>Pair</th><th>Action</th><th>Fill</th><th>Fee</th><th>Net P&L</th></tr></thead><tbody id="ledger-body"></tbody></table>
 </div>
 
 <script>
-const BOOT = {"usd_inr": 92.71499633789062, "capital": 106531.65002549255, "daily_pnl": 0.0, "total_fees": 1183.2308503264992, "wins": 20, "total_trades": 26, "win_rate": 76.9, "profit_factor": 1.97, "btc_regime": "NORMAL", "positions": {}, "cards": [{"pair": "BTC-USD", "sym": "BTC", "label": "BTC/INR", "price": 4412341.0817, "rsi": 52.3, "adx": 16.1, "macd": -73.27, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULL", "chance": 35, "status": "CHOPPY (ADX 16)"}, {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "price": 134955.0184, "rsi": 54.9, "adx": 12.4, "macd": -5.23, "t4h": "BEAR", "t1h": "BEAR", "t15m": "BEAR", "bias": "BEAR", "chance": 35, "status": "CHOPPY (ADX 12)"}, {"pair": "SOL-USD", "sym": "SOL", "label": "SOL/INR", "price": 5522.1053, "rsi": 44.4, "adx": 13.8, "macd": -0.34, "t4h": "BEAR", "t1h": "BEAR", "t15m": "BEAR", "bias": "BEAR", "chance": 35, "status": "CHOPPY (ADX 14)"}, {"pair": "TRX-USD", "sym": "TRX", "label": "TRX/INR", "price": 24.6509, "rsi": 63.7, "adx": 63.3, "macd": -0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULL", "chance": 52, "status": "HOLD (52%) \u2022 Awaiting MTF Cross"}, {"pair": "XRP-USD", "sym": "XRP", "label": "XRP/INR", "price": 72.9018, "rsi": 51.7, "adx": 29.6, "macd": -0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BEAR", "bias": "BEAR", "chance": 52, "status": "HOLD (52%) \u2022 Awaiting MTF Cross"}, {"pair": "BNB-USD", "sym": "BNB", "label": "BNB/INR", "price": 41821.8793, "rsi": 55.8, "adx": 14.4, "macd": -1.24, "t4h": "BEAR", "t1h": "BEAR", "t15m": "BEAR", "bias": "BEAR", "chance": 35, "status": "CHOPPY (ADX 14)"}], "base_ledger": [{"time": "08 Dec 2026 00:09:16", "pair": "ETH/INR", "side": "SL SHORT", "price": 136126.66, "fee": 40.65, "pnl": -1657.99, "open_time": "07 Dec 2026 22:22:06", "margin": 20000.0, "entry_px": 133960.07, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bear Align"}, {"time": "07 Dec 2026 22:22:06", "pair": "ETH/INR", "side": "OPEN SHORT (88%)", "price": 133960.07, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 22:22:06", "margin": 20000.0, "entry_px": 133960.07, "trigger": "Entry Executed (88% Chance)", "reason": "4H+1H+15m Bear Align"}, {"time": "07 Dec 2026 19:29:00", "pair": "TRX/INR", "side": "LOCK LONG", "price": 24.61, "fee": 24.11, "pnl": 258.03, "open_time": "07 Dec 2026 05:04:25", "margin": 12000.0, "entry_px": 24.5, "trigger": "Trailing Profit Lock SL", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 18:29:02", "pair": "BTC/INR", "side": "SL LONG", "price": 4337976.14, "fee": 39.25, "pnl": -1922.84, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 4421254.46, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 18:07:42", "pair": "BTC/INR", "side": "SL LONG", "price": 4370577.79, "fee": 39.54, "pnl": -1185.75, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 4421254.46, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 17:37:47", "pair": "XRP/INR", "side": "SL LONG", "price": 73.79, "fee": 39.51, "pnl": -1255.89, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 74.7, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 16:07:07", "pair": "XRP/INR", "side": "OPEN LONG (80%)", "price": 74.7, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 74.7, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 16:07:07", "pair": "ETH/INR", "side": "SL LONG", "price": 137785.46, "fee": 39.3, "pnl": -1795.99, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 140249.21, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 16:07:07", "pair": "BTC/INR", "side": "OPEN LONG (80%)", "price": 4421254.46, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 4421254.46, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 15:57:11", "pair": "TRX/INR", "side": "TP1 LONG", "price": 24.74, "fee": 16.16, "pnl": 384.55, "open_time": "07 Dec 2026 05:04:25", "margin": 8000.0, "entry_px": 24.5, "trigger": "TP1 (+5.0% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 15:57:11", "pair": "BNB/INR", "side": "SL LONG", "price": 42877.79, "fee": 39.53, "pnl": -1215.91, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 43388.2, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 15:21:23", "pair": "XRP/INR", "side": "TP3 LONG", "price": 75.6, "fee": 12.62, "pnl": 1538.27, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 71.89, "trigger": "TP3 (+18.0% Full Target Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "BNB/INR", "side": "OPEN LONG (80%)", "price": 43388.2, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 43388.2, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "XRP/INR", "side": "TP3 LONG", "price": 75.05, "fee": 12.53, "pnl": 1308.98, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 71.89, "trigger": "TP3 (+18% Full Target)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "ETH/INR", "side": "OPEN LONG (80%)", "price": 140249.21, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 140249.21, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "BTC/INR", "side": "TP3 LONG", "price": 4507330.75, "fee": 12.48, "pnl": 1198.3, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 4332474.12, "trigger": "TP3 (+18% Full Target)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 12:25:03", "pair": "XRP/INR", "side": "TP2 LONG", "price": 73.49, "fee": 12.27, "pnl": 656.89, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 71.89, "trigger": "TP2 (+10.0% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 11:45:30", "pair": "XRP/INR", "side": "TP1 LONG", "price": 73.12, "fee": 16.27, "pnl": 669.66, "open_time": "07 Dec 2026 06:08:36", "margin": 8000.0, "entry_px": 71.89, "trigger": "TP1 (+5% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 11:45:30", "pair": "BTC/INR", "side": "TP2 LONG", "price": 4458105.97, "fee": 12.35, "pnl": 857.58, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 4332474.12, "trigger": "TP2 (+10% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 08:25:44", "pair": "BTC/INR", "side": "TP1 LONG", "price": 4379546.39, "fee": 16.17, "pnl": 418.43, "open_time": "07 Dec 2026 06:08:36", "margin": 8000.0, "entry_px": 4332474.12, "trigger": "TP1 (+5% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 06:08:36", "pair": "XRP/INR", "side": "OPEN LONG (80%)", "price": 71.89, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 06:08:36", "margin": 20000.0, "entry_px": 71.89, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 06:08:36", "pair": "BTC/INR", "side": "OPEN LONG (80%)", "price": 4332474.12, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 06:08:36", "margin": 20000.0, "entry_px": 4332474.12, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 05:04:25", "pair": "TRX/INR", "side": "OPEN LONG (80%)", "price": 24.5, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 05:04:25", "margin": 20000.0, "entry_px": 24.5, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 04:55:29", "pair": "TRX/INR", "side": "MANUAL LONG", "price": 24.5, "fee": 30.51, "pnl": 1278.98, "open_time": "06 Dec 2026 15:55:33", "margin": 14992.5, "entry_px": 24.08, "trigger": "Manual Instant Close", "reason": "4H+1H+15m MTF Engine"}, {"time": "03:57", "pair": "BNB/INR", "side": "LOCK LONG", "price": 42562.25, "fee": 26.06, "pnl": 134.95, "open_time": "03:57", "margin": 0.0, "entry_px": 42562.25, "trigger": "LOCK LONG", "reason": "4H+1H+15m MTF Engine"}], "sync_ts": 1796674532892};
+const BOOT = {"usd_inr": 92.72000122070312, "capital": 106531.65002549255, "daily_pnl": 0.0, "prev_day_pnl": 8210.76, "prev_day_date": "07 Dec 2026", "gross_profit": 14489.509101510763, "gross_loss": 7358.943061268225, "total_fees": 1183.2308503264992, "wins": 20, "total_trades": 26, "win_rate": 76.9, "profit_factor": 1.97, "btc_regime": "NORMAL", "positions": {}, "cards": [{"pair": "BTC-USD", "sym": "BTC", "label": "BTC/INR", "price": 4420571.6576, "rsi": 53.5, "adx": 15.2, "macd": -57.66, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULL", "chance": 35, "status": "CHOPPY (ADX 15)"}, {"pair": "ETH-USD", "sym": "ETH", "label": "ETH/INR", "price": 135123.6353, "rsi": 49.7, "adx": 11.2, "macd": -4.6, "t4h": "BEAR", "t1h": "BEAR", "t15m": "BEAR", "bias": "BEAR", "chance": 35, "status": "CHOPPY (ADX 11)"}, {"pair": "SOL-USD", "sym": "SOL", "label": "SOL/INR", "price": 5527.9664, "rsi": 36.0, "adx": 15.2, "macd": -0.32, "t4h": "BEAR", "t1h": "BEAR", "t15m": "BEAR", "bias": "BEAR", "chance": 35, "status": "CHOPPY (ADX 15)"}, {"pair": "TRX-USD", "sym": "TRX", "label": "TRX/INR", "price": 24.6555, "rsi": 57.2, "adx": 62.2, "macd": -0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULL", "chance": 50, "status": "HOLD (50%) \u2022 Awaiting 4H+1H Align"}, {"pair": "XRP-USD", "sym": "XRP", "label": "XRP/INR", "price": 73.6568, "rsi": 54.8, "adx": 28.0, "macd": -0.0, "t4h": "BEAR", "t1h": "BULL", "t15m": "BULL", "bias": "BULL", "chance": 50, "status": "HOLD (50%) \u2022 Awaiting 4H+1H Align"}, {"pair": "BNB-USD", "sym": "BNB", "label": "BNB/INR", "price": 41901.0961, "rsi": 52.0, "adx": 15.1, "macd": -0.96, "t4h": "BEAR", "t1h": "BEAR", "t15m": "BEAR", "bias": "BEAR", "chance": 35, "status": "CHOPPY (ADX 15)"}], "base_ledger": [{"time": "08 Dec 2026 00:09:16", "pair": "ETH/INR", "side": "SL SHORT", "price": 136126.66, "fee": 40.65, "pnl": -1657.99, "open_time": "07 Dec 2026 22:22:06", "margin": 20000.0, "entry_px": 133960.07, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bear Align"}, {"time": "07 Dec 2026 22:22:06", "pair": "ETH/INR", "side": "OPEN SHORT (88%)", "price": 133960.07, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 22:22:06", "margin": 20000.0, "entry_px": 133960.07, "trigger": "Entry Executed (88% Chance)", "reason": "4H+1H+15m Bear Align"}, {"time": "07 Dec 2026 19:29:00", "pair": "TRX/INR", "side": "LOCK LONG", "price": 24.61, "fee": 24.11, "pnl": 258.03, "open_time": "07 Dec 2026 05:04:25", "margin": 12000.0, "entry_px": 24.5, "trigger": "Trailing Profit Lock SL", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 18:29:02", "pair": "BTC/INR", "side": "SL LONG", "price": 4337976.14, "fee": 39.25, "pnl": -1922.84, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 4421254.46, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 18:07:42", "pair": "BTC/INR", "side": "SL LONG", "price": 4370577.79, "fee": 39.54, "pnl": -1185.75, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 4421254.46, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 17:37:47", "pair": "XRP/INR", "side": "SL LONG", "price": 73.79, "fee": 39.51, "pnl": -1255.89, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 74.7, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 16:07:07", "pair": "XRP/INR", "side": "OPEN LONG (80%)", "price": 74.7, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 74.7, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 16:07:07", "pair": "ETH/INR", "side": "SL LONG", "price": 137785.46, "fee": 39.3, "pnl": -1795.99, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 140249.21, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 16:07:07", "pair": "BTC/INR", "side": "OPEN LONG (80%)", "price": 4421254.46, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 16:07:07", "margin": 20000.0, "entry_px": 4421254.46, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 15:57:11", "pair": "TRX/INR", "side": "TP1 LONG", "price": 24.74, "fee": 16.16, "pnl": 384.55, "open_time": "07 Dec 2026 05:04:25", "margin": 8000.0, "entry_px": 24.5, "trigger": "TP1 (+5.0% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 15:57:11", "pair": "BNB/INR", "side": "SL LONG", "price": 42877.79, "fee": 39.53, "pnl": -1215.91, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 43388.2, "trigger": "Stop Loss Hit", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 15:21:23", "pair": "XRP/INR", "side": "TP3 LONG", "price": 75.6, "fee": 12.62, "pnl": 1538.27, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 71.89, "trigger": "TP3 (+18.0% Full Target Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "BNB/INR", "side": "OPEN LONG (80%)", "price": 43388.2, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 43388.2, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "XRP/INR", "side": "TP3 LONG", "price": 75.05, "fee": 12.53, "pnl": 1308.98, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 71.89, "trigger": "TP3 (+18% Full Target)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "ETH/INR", "side": "OPEN LONG (80%)", "price": 140249.21, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 14:45:57", "margin": 20000.0, "entry_px": 140249.21, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 14:45:57", "pair": "BTC/INR", "side": "TP3 LONG", "price": 4507330.75, "fee": 12.48, "pnl": 1198.3, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 4332474.12, "trigger": "TP3 (+18% Full Target)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 12:25:03", "pair": "XRP/INR", "side": "TP2 LONG", "price": 73.49, "fee": 12.27, "pnl": 656.89, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 71.89, "trigger": "TP2 (+10.0% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 11:45:30", "pair": "XRP/INR", "side": "TP1 LONG", "price": 73.12, "fee": 16.27, "pnl": 669.66, "open_time": "07 Dec 2026 06:08:36", "margin": 8000.0, "entry_px": 71.89, "trigger": "TP1 (+5% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 11:45:30", "pair": "BTC/INR", "side": "TP2 LONG", "price": 4458105.97, "fee": 12.35, "pnl": 857.58, "open_time": "07 Dec 2026 06:08:36", "margin": 6000.0, "entry_px": 4332474.12, "trigger": "TP2 (+10% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 08:25:44", "pair": "BTC/INR", "side": "TP1 LONG", "price": 4379546.39, "fee": 16.17, "pnl": 418.43, "open_time": "07 Dec 2026 06:08:36", "margin": 8000.0, "entry_px": 4332474.12, "trigger": "TP1 (+5% ROE Hit)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 06:08:36", "pair": "XRP/INR", "side": "OPEN LONG (80%)", "price": 71.89, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 06:08:36", "margin": 20000.0, "entry_px": 71.89, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 06:08:36", "pair": "BTC/INR", "side": "OPEN LONG (80%)", "price": 4332474.12, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 06:08:36", "margin": 20000.0, "entry_px": 4332474.12, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 05:04:25", "pair": "TRX/INR", "side": "OPEN LONG (80%)", "price": 24.5, "fee": 40.0, "pnl": -40.0, "open_time": "07 Dec 2026 05:04:25", "margin": 20000.0, "entry_px": 24.5, "trigger": "Entry Executed (80% Chance)", "reason": "4H+1H+15m Bull Align"}, {"time": "07 Dec 2026 04:55:29", "pair": "TRX/INR", "side": "MANUAL LONG", "price": 24.5, "fee": 30.51, "pnl": 1278.98, "open_time": "06 Dec 2026 15:55:33", "margin": 14992.5, "entry_px": 24.08, "trigger": "Manual Instant Close", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 03:57:00", "pair": "BNB/INR", "side": "LOCK LONG", "price": 42562.25, "fee": 26.06, "pnl": 134.95, "open_time": "06 Dec 2026 03:57:00", "margin": 0.0, "entry_px": 42562.25, "trigger": "LOCK LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 03:57:00", "pair": "ETH/INR", "side": "SL LONG", "price": 133373.54, "fee": 39.92, "pnl": -247.41, "open_time": "06 Dec 2026 03:57:00", "margin": 0.0, "entry_px": 133373.54, "trigger": "SL LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 01:42:00", "pair": "BNB/INR", "side": "TP1 LONG", "price": 42993.94, "fee": 14.18, "pnl": 428.39, "open_time": "06 Dec 2026 01:42:00", "margin": 0.0, "entry_px": 42993.94, "trigger": "TP1 LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 00:53:00", "pair": "ETH/INR", "side": "OPEN LONG (80%)", "price": 133650.85, "fee": 40.0, "pnl": -40.0, "open_time": "06 Dec 2026 00:53:00", "margin": 0.0, "entry_px": 133650.85, "trigger": "OPEN LONG (80%)", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 23:49:00", "pair": "BNB/INR", "side": "OPEN LONG (80%)", "price": 42457.08, "fee": 40.0, "pnl": -40.0, "open_time": "06 Dec 2026 23:49:00", "margin": 0.0, "entry_px": 42457.08, "trigger": "OPEN LONG (80%)", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 23:49:00", "pair": "XRP/INR", "side": "LOCK LONG", "price": 71.78, "fee": 15.46, "pnl": 1129.84, "open_time": "06 Dec 2026 23:49:00", "margin": 0.0, "entry_px": 71.78, "trigger": "LOCK LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 23:49:00", "pair": "SOL/INR", "side": "LOCK LONG", "price": 5736.06, "fee": 12.21, "pnl": 501.8, "open_time": "06 Dec 2026 23:49:00", "margin": 0.0, "entry_px": 5736.06, "trigger": "LOCK LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 21:40:00", "pair": "SOL/INR", "side": "TP2 LONG", "price": 5771.37, "fee": 12.28, "pnl": 689.59, "open_time": "06 Dec 2026 21:40:00", "margin": 0.0, "entry_px": 5771.37, "trigger": "TP2 LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 20:51:00", "pair": "SOL/INR", "side": "TP1 LONG", "price": 5721.19, "fee": 16.23, "pnl": 563.64, "open_time": "06 Dec 2026 20:51:00", "margin": 0.0, "entry_px": 5721.19, "trigger": "TP1 LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 19:53:00", "pair": "XRP/INR", "side": "TP2 LONG", "price": 71.37, "fee": 15.37, "pnl": 909.75, "open_time": "06 Dec 2026 19:53:00", "margin": 0.0, "entry_px": 71.37, "trigger": "TP2 LONG", "reason": "4H+1H+15m MTF Engine"}, {"time": "06 Dec 2026 19:53:00", "pair": "TRX/INR", "side": "TP1 LONG", "price": 24.32, "fee": 20.19, "pnl": 483.74, "open_time": "06 Dec 2026 19:53:00", "margin": 0.0, "entry_px": 24.32, "trigger": "TP1 LONG", "reason": "4H+1H+15m MTF Engine"}], "sync_ts": 1796677292289};
 const SYMS = ["BTC", "ETH", "SOL", "TRX", "XRP", "BNB"];
 const EFF_FEE = 0.0004;
 const GH_OWNER = "msaif063-sudo";
@@ -169,12 +181,13 @@ let curTFLabel = "15m";
 let tickCounter = 0;
 let execLock = false;
 let modalPairKey = null;
+let pnlModalOpen = false;
 let allLedgerRows = [];
 
-const STORAGE_KEY = "apex_rt_state_v20";
-const TOKEN_KEY = "apex_gh_pat_v20";
-const CLOSED_IDS_KEY = "apex_manual_closed_v20";
-const TP_LOCK_KEY = "apex_tp_lock_v20";
+const STORAGE_KEY = "apex_rt_state_v21";
+const TOKEN_KEY = "apex_gh_pat_v21";
+const CLOSED_IDS_KEY = "apex_manual_closed_v21";
+const TP_LOCK_KEY = "apex_tp_lock_v21";
 
 let savedRT = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
 let manualClosedMap = JSON.parse(localStorage.getItem(CLOSED_IDS_KEY) || "{}");
@@ -364,17 +377,76 @@ async function pushSyncToGitHub(pairKey, fullAction, exitFill, fee, realized, no
 }
 
 function fmtINR(v) {
-  if (v >= 1000) return "₹" + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  if (Math.abs(v) >= 1000) return "₹" + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   return "₹" + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+}
+
+function openPnlModal() {
+  pnlModalOpen = true;
+  renderPnlModalContent();
+  document.getElementById("pnl-modal").style.display = "flex";
+}
+
+function closePnlModal() {
+  pnlModalOpen = false;
+  document.getElementById("pnl-modal").style.display = "none";
+}
+
+function renderPnlModalContent() {
+  if (!pnlModalOpen) return;
+  let unrTotal = 0;
+  let usedMargin = 0;
+  let liveExitFees = 0;
+  for (const key of Object.keys(rtState.positions)) {
+    const pos = rtState.positions[key];
+    if (!pos) continue;
+    const sym = pos.sym || key.replace("-USD", "");
+    const curPx = livePrices[sym] || pos.entry;
+    const exitFill = pos.side === "LONG" ? curPx * 0.99975 : curPx * 1.00025;
+    const gross = pos.side === "LONG" ? (exitFill - pos.entry) * pos.qty : (pos.entry - exitFill) * pos.qty;
+    const estFee = (exitFill * pos.qty) * EFF_FEE;
+    unrTotal += (gross - estFee);
+    usedMargin += pos.margin;
+    liveExitFees += estFee;
+  }
+
+  const totalEq = rtState.capital + unrTotal;
+  const freeWallet = Math.max(rtState.capital - usedMargin, 0);
+  const netAllTime = totalEq - 100000.0;
+  const live24hNet = rtState.daily_pnl + unrTotal;
+  const liveTotalFees = rtState.total_fees + liveExitFees;
+  const nowStr = getISTFullDateTime();
+
+  const d24Col = live24hNet >= 0 ? "#00ff9d" : "#ff4d6d";
+  const allCol = netAllTime >= 0 ? "#00ff9d" : "#ff4d6d";
+  const prevCol = BOOT.prev_day_pnl >= 0 ? "#00ff9d" : "#ff4d6d";
+
+  document.getElementById("pm-body").innerHTML = `
+    <div class="m-row"><span class="m-lbl">Current Date & Time (Sec):</span><span class="m-val" style="color:#38bdf8">${nowStr} IST</span></div>
+    <div class="m-row"><span class="m-lbl">Starting Capital:</span><span class="m-val">₹1,00,000.00</span></div>
+    <div class="m-row"><span class="m-lbl">Current Total Equity:</span><span class="m-val" style="color:#00ff9d;font-size:13px">${fmtINR(totalEq)}</span></div>
+    <div class="m-row"><span class="m-lbl">All-Time Net Profit/Loss:</span><span class="m-val" style="color:${allCol}">${netAllTime >= 0 ? '+' : ''}${fmtINR(netAllTime)} (${((netAllTime/100000)*100).toFixed(2)}%)</span></div>
+
+    <div class="m-sec">PREVIOUS DAY VS TODAY (24H BREAKDOWN)</div>
+    <div class="m-row"><span class="m-lbl">Previous Day (${BOOT.prev_day_date}):</span><span class="m-val" style="color:${prevCol}">${BOOT.prev_day_pnl >= 0 ? '+' : ''}${fmtINR(BOOT.prev_day_pnl)}</span></div>
+    <div class="m-row"><span class="m-lbl">Today Realized P&L:</span><span class="m-val" style="color:${rtState.daily_pnl >= 0 ? '#00ff9d' : '#ff4d6d'}">${rtState.daily_pnl >= 0 ? '+' : ''}${fmtINR(rtState.daily_pnl)}</span></div>
+    <div class="m-row"><span class="m-lbl">Running Unrealized P&L:</span><span class="m-val" style="color:${unrTotal >= 0 ? '#00ff9d' : '#ff4d6d'}">${unrTotal >= 0 ? '+' : ''}${fmtINR(unrTotal)}</span></div>
+    <div class="m-row"><span class="m-lbl">Today 24H Total Net P&L:</span><span class="m-val" style="color:${d24Col};font-size:13px">${live24hNet >= 0 ? '+' : ''}${fmtINR(live24hNet)}</span></div>
+
+    <div class="m-sec">CAPITAL UTILIZATION & WIN/LOSS LEDGER</div>
+    <div class="m-row"><span class="m-lbl">Margin Used in Trades:</span><span class="m-val" style="color:#f59e0b">${fmtINR(usedMargin)}</span></div>
+    <div class="m-row"><span class="m-lbl">Available Free Balance:</span><span class="m-val" style="color:#00ff9d">${fmtINR(freeWallet)}</span></div>
+    <div class="m-row"><span class="m-lbl">Total Gross Wins:</span><span class="m-val" style="color:#00ff9d">+${fmtINR(BOOT.gross_profit)}</span></div>
+    <div class="m-row"><span class="m-lbl">Total Gross Losses (SL):</span><span class="m-val" style="color:#ff4d6d">-${fmtINR(BOOT.gross_loss)}</span></div>
+    <div class="m-row"><span class="m-lbl">Total 0.04% Futures Fees:</span><span class="m-val" style="color:#f59e0b">-${fmtINR(liveTotalFees)}</span></div>
+  `;
 }
 
 function reloadTVChart() {
   document.getElementById("active-chart-lbl").innerText = `${curSym}/USDT • ${curTFLabel}`;
   const cleanSym = encodeURIComponent(`BINANCE:${curSym}USDT`);
-  // Unique cache-buster ensures TradingView iframe ALWAYS re-renders the new timeframe (15m / 1H / 4H)
   const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${cleanSym}&interval=${curTF}&theme=dark&style=1&timezone=Asia%2FKolkata&hide_top_toolbar=1&save_image=0&v=${curSym}_${curTF}_${Date.now()}`;
-  const frame = document.getElementById("tv-frame");
-  frame.src = tvUrl;
+  document.getElementById("tv-frame").src = tvUrl;
 }
 
 function switchChart(sym) {
@@ -425,8 +497,8 @@ function renderModalContent() {
 
   const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
   const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
-  const chancePct = pos.confidence || 82;
-  const reasonTxt = pos.reason || "4H+1H+15m MTF Align";
+  const chancePct = pos.confidence || 85;
+  const reasonTxt = pos.reason || "4H+1H+15m Strict Align";
   const openTimeTxt = pos.open_time_str || new Date((pos.opened_ts || Date.now()/1000) * 1000).toLocaleString('en-GB', {timeZone:'Asia/Kolkata'});
 
   const tp1Px = pos.side === "LONG" ? pos.entry * 1.01 : pos.entry * 0.99;
@@ -578,7 +650,7 @@ function bookPartialProfit(pairKey, stage, exitPrice, fraction) {
     margin: bookMargin.toFixed(2),
     entry_px: pos.entry.toFixed(2),
     trigger: trigDesc,
-    reason: pos.reason || "4H+1H+15m MTF Align"
+    reason: pos.reason || "4H+1H+15m Strict Align"
   };
   rtState.closed_logs.unshift(logEntry);
   saveRT();
@@ -616,7 +688,7 @@ function closePositionInstant(pairKey, reasonTag, triggerText, exitPrice) {
     margin: pos.margin.toFixed(2),
     entry_px: pos.entry.toFixed(2),
     trigger: triggerText,
-    reason: pos.reason || "4H+1H+15m MTF Align"
+    reason: pos.reason || "4H+1H+15m Strict Align"
   };
   rtState.closed_logs.unshift(logEntry);
 
@@ -635,7 +707,7 @@ function renderLedger() {
   allLedgerRows = [...rtState.closed_logs, ...BOOT.base_ledger];
   const tbody = document.getElementById("ledger-body");
   if (!allLedgerRows.length) {
-    tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting MTF A+ Signal...</td></tr>";
+    tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:#64748b'>Awaiting 4H+1H+15m Strict Setup...</td></tr>";
     return;
   }
   tbody.innerHTML = allLedgerRows.map((r, idx) => {
@@ -665,7 +737,7 @@ function updateRealtimeMetrics() {
     const activeGrid = document.getElementById("active-grid");
 
     if (posKeys.length === 0) {
-      activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:10.5px;cursor:default">Scanning 4H • 1H • 15m INR Setups (Zero-Loss Shield Ready)...</div>';
+      activeGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:10.5px;cursor:default">Scanning Strict 4H • 1H • 15m INR Setups (Max 2 Slots • Zero-Loss Shield)...</div>';
     } else {
       let cardsOut = "";
       for (const key of posKeys) {
@@ -719,7 +791,7 @@ function updateRealtimeMetrics() {
         const sCol = pos.side === "LONG" ? "#00ff9d" : "#f59e0b";
         const pCol = netPnl >= 0 ? "#00ff9d" : "#ff4d6d";
         const lockBadge = isZeroLossLocked ? '<span class="lock-tag">LOCKED</span>' : '';
-        const chancePct = pos.confidence || 82;
+        const chancePct = pos.confidence || 85;
 
         cardsOut += `
           <div class="card" style="border-color:${sCol}" onclick="openTradeModal('${key}')">
@@ -728,7 +800,7 @@ function updateRealtimeMetrics() {
             <div class="meta">Margin: <b>${fmtINR(pos.margin)}</b> | Live: ${fmtINR(curPx)}</div>
             <div class="meta">Entry: ${fmtINR(pos.entry)}</div>
             <div class="meta" style="color:#38bdf8">SL: ${fmtINR(pos.sl)} ${lockBadge}</div>
-            <div class="badge">${pos.reason || '4H+1H+15m MTF Align'}</div>
+            <div class="badge">${pos.reason || '4H+1H+15m Strict Align'}</div>
             <button class="close-btn" onclick="event.stopPropagation(); closePositionInstant('${key}', 'MANUAL', 'Manual Instant Close', ${curPx}); updateRealtimeMetrics();">CLOSE TRADE NOW</button>
           </div>`;
       }
@@ -736,13 +808,13 @@ function updateRealtimeMetrics() {
     }
 
     if (modalPairKey) renderModalContent();
+    if (pnlModalOpen) renderPnlModalContent();
 
     const totalEq = rtState.capital + unrTotal;
     const freeWallet = Math.max(rtState.capital - usedMargin, 0);
     const netRoi = ((totalEq - 100000) / 100000) * 100;
     const wr = rtState.total_trades > 0 ? (rtState.wins / rtState.total_trades) * 100 : 0;
 
-    // Live per-second fluctuating Today's Net P&L and Fees
     const liveDailyNet = rtState.daily_pnl + unrTotal;
     const liveTotalFees = rtState.total_fees + liveExitFees;
 
@@ -754,7 +826,7 @@ function updateRealtimeMetrics() {
 
     document.getElementById("used-margin").innerText = fmtINR(usedMargin);
     document.getElementById("free-wallet").innerText = fmtINR(freeWallet);
-    document.getElementById("slot-count").innerText = `${Object.keys(rtState.positions).length}/3`;
+    document.getElementById("slot-count").innerText = `${Object.keys(rtState.positions).length}/2`;
 
     const dpEl = document.getElementById("daily-pnl");
     dpEl.innerText = (liveDailyNet >= 0 ? "+" : "") + liveDailyNet.toFixed(2) + " ₹";
@@ -799,7 +871,7 @@ function startWebSocketStream() {
     const streams = SYMS.map(s => s.toLowerCase() + "usdt@ticker").join("/");
     const ws = new WebSocket("wss://stream.binance.com/stream?streams=" + streams);
     ws.onopen = () => {
-      document.getElementById("ws-status").innerText = "100% INR WEBSOCKET LIVE • 0.04% FEE";
+      document.getElementById("ws-status").innerText = "4H+1H STRICT SHIELD • WS LIVE";
     };
     ws.onmessage = (evt) => {
       const msg = JSON.parse(evt.data);
@@ -821,7 +893,7 @@ async function pollLTERestPrices() {
         const sym = item.symbol.replace("USDT", "");
         applyPriceTick(sym, parseFloat(item.price), "LTE INR");
       });
-      document.getElementById("ws-status").innerText = "100% INR REAL-TIME LIVE • 0.04% FEE";
+      document.getElementById("ws-status").innerText = "4H+1H STRICT SHIELD • 0.04% FEE";
     }
   } catch (e) {}
 }
