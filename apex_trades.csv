@@ -20,3 +20,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 07 Dec 2026 05:04:25,TRX/INR,OPEN LONG (80%),24.5,40.0,-40.0,07 Dec 2026 05:04:25,20000.0,24.5,Entry Executed (80% Chance),4H+1H+15m Bull Align
 07 Dec 2026 06:08:36,BTC/INR,OPEN LONG (80%),4332474.12,40.0,-40.0,07 Dec 2026 06:08:36,20000.0,4332474.12,Entry Executed (80% Chance),4H+1H+15m Bull Align
 07 Dec 2026 06:08:36,XRP/INR,OPEN LONG (80%),71.89,40.0,-40.0,07 Dec 2026 06:08:36,20000.0,71.89,Entry Executed (80% Chance),4H+1H+15m Bull Align
+07 Dec 2026 08:25:44,BTC/INR,TP1 LONG,4379546.39,16.17,418.43,07 Dec 2026 06:08:36,8000.0,4332474.12,TP1 (+5% ROE Hit),4H+1H+15m Bull Align
