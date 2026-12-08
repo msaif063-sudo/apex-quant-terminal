@@ -41,3 +41,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 07 Dec 2026 22:22:06,ETH/INR,OPEN SHORT (88%),133960.07,40.0,-40.0,07 Dec 2026 22:22:06,20000.0,133960.07,Entry Executed (88% Chance),4H+1H+15m Bear Align
 08 Dec 2026 00:09:16,ETH/INR,SL SHORT,136126.66,40.65,-1657.99,07 Dec 2026 22:22:06,20000.0,133960.07,Stop Loss Hit,4H+1H+15m Bear Align
 08 Dec 2026 06:59:32,SOL/INR,OPEN SHORT (88%),5472.52,36.0,-36.0,08 Dec 2026 06:59:32,18000.0,5472.52,Entry Executed (88% Chance),4H+1H+15m Strict Bear
+08 Dec 2026 08:06:55,SOL/INR,SL SHORT,5533.69,36.4,-1042.26,08 Dec 2026 06:59:32,18000.0,5472.52,Stop Loss Hit,4H+1H+15m Strict Bear
