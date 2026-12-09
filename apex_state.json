@@ -1,46 +1,46 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 103284.82945862321,
+  "capital": 101906.33751224852,
   "peak_equity": 100000,
   "positions": {
-    "XRP-USD": {
-      "pair": "XRP-USD",
-      "sym": "XRP",
-      "label": "XRP/INR",
+    "ETH-USD": {
+      "pair": "ETH-USD",
+      "sym": "ETH",
+      "label": "ETH/INR",
       "side": "LONG",
       "margin": 18000.0,
-      "entry": 75.78135435122023,
-      "peak": 75.78135435122023,
-      "qty": 1187.6272306098053,
-      "sl": 75.00866475680597,
-      "tp1": 76.52003788526112,
+      "entry": 138958.06580505153,
+      "peak": 138958.06580505153,
+      "qty": 0.6476774088541483,
+      "sl": 137411.57883306523,
+      "tp1": 140312.5683210218,
       "tp1_done": false,
       "tp2_done": false,
-      "opened_ts": 1796833165.706541,
-      "open_time_str": "09 Dec 2026 21:49:25",
+      "opened_ts": 1796838759.373251,
+      "open_time_str": "09 Dec 2026 23:22:38",
       "reason": "4H+1H+15m Strict Bull",
       "confidence": 88
     }
   },
-  "daily_pnl": -36.0,
+  "daily_pnl": -1414.4919463746903,
   "last_day": "2026-12-09",
   "cooldown": {
     "ETH-USD": 1796641627.8143246,
     "BTC-USD": 1796648862.8209605,
     "SOL-USD": 1796715326.8773313,
-    "XRP-USD": 1796756731.6110375
+    "XRP-USD": 1796842359.373251
   },
   "wins": 20,
-  "total_trades": 29,
+  "total_trades": 30,
   "gross_profit": 14489.509101510763,
-  "gross_loss": 10461.763628137562,
-  "total_fees": 1436.4282995735482,
+  "gross_loss": 11804.255574512252,
+  "total_fees": 1507.905493672638,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 0,
+  "loss_streak": 1,
   "global_pause_until": 1796760331.6110375,
   "prev_day_pnl": -3210.8205668693345,
   "prev_day_date": "2026-12-08"
