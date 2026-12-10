@@ -1,29 +1,29 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 100027.32270436129,
+  "capital": 100364.52259672289,
   "peak_equity": 100000,
   "positions": {
-    "BNB-USD": {
-      "pair": "BNB-USD",
-      "sym": "BNB",
-      "label": "BNB/INR",
+    "SOL-USD": {
+      "pair": "SOL-USD",
+      "sym": "SOL",
+      "label": "SOL/INR",
       "side": "SHORT",
-      "margin": 5400.0,
-      "entry": 41955.98748877997,
-      "peak": 41105.12775241397,
-      "qty": 0.6435315104243571,
-      "sl": 41329.60650465395,
-      "tp1": 41546.81431747154,
-      "tp1_done": true,
-      "tp2_done": true,
-      "opened_ts": 1796853474.468347,
-      "open_time_str": "10 Dec 2026 03:27:54",
+      "margin": 18000.0,
+      "entry": 5544.584739595463,
+      "peak": 5544.584739595463,
+      "qty": 16.232054198267416,
+      "sl": 5573.130232014287,
+      "tp1": 5490.511520079529,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1796904584.8730063,
+      "open_time_str": "10 Dec 2026 17:39:44",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
     }
   },
-  "daily_pnl": -1879.0148078872317,
+  "daily_pnl": -1541.814915525626,
   "last_day": "2026-12-10",
   "cooldown": {
     "ETH-USD": 1796875670.559772,
@@ -31,16 +31,16 @@
     "SOL-USD": 1796715326.8773313,
     "XRP-USD": 1796842359.373251
   },
-  "wins": 22,
-  "total_trades": 34,
-  "gross_profit": 15727.011840808123,
+  "wins": 23,
+  "total_trades": 35,
+  "gross_profit": 16100.21173316973,
   "gross_loss": 14848.773121696844,
-  "total_fees": 1675.4111317165782,
+  "total_fees": 1722.0575931750502,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 2,
+  "loss_streak": 0,
   "global_pause_until": 1796879270.559772,
   "prev_day_pnl": -1414.4919463746903,
   "prev_day_date": "2026-12-09"
