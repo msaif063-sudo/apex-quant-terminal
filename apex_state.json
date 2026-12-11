@@ -1,27 +1,9 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 102996.58500652669,
+  "capital": 103130.28110786609,
   "peak_equity": 100000,
   "positions": {
-    "ETH-USD": {
-      "pair": "ETH-USD",
-      "sym": "ETH",
-      "label": "ETH/INR",
-      "side": "SHORT",
-      "margin": 10800.0,
-      "entry": 135349.14625074546,
-      "peak": 132848.19675273448,
-      "qty": 0.3989681612025875,
-      "sl": 133803.81975943613,
-      "tp1": 134029.16207875768,
-      "tp1_done": true,
-      "tp2_done": false,
-      "opened_ts": 1796941249.9652073,
-      "open_time_str": "11 Dec 2026 03:50:49",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
-    },
     "TRX-USD": {
       "pair": "TRX-USD",
       "sym": "TRX",
@@ -39,9 +21,27 @@
       "open_time_str": "11 Dec 2026 11:13:26",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
+    },
+    "SOL-USD": {
+      "pair": "SOL-USD",
+      "sym": "SOL",
+      "label": "SOL/INR",
+      "side": "SHORT",
+      "margin": 18000.0,
+      "entry": 5297.114054585642,
+      "peak": 5297.114054585642,
+      "qty": 16.990383645239465,
+      "sl": 5340.551496031564,
+      "tp1": 5245.4542776091885,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1796986219.868655,
+      "open_time_str": "11 Dec 2026 16:20:19",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
     }
   },
-  "daily_pnl": 2276.1543471201785,
+  "daily_pnl": 2409.8504484595887,
   "last_day": "2026-12-11",
   "cooldown": {
     "ETH-USD": 1796875670.559772,
@@ -49,11 +49,11 @@
     "SOL-USD": 1796715326.8773313,
     "XRP-USD": 1796842359.373251
   },
-  "wins": 28,
-  "total_trades": 40,
-  "gross_profit": 18840.274142973514,
+  "wins": 29,
+  "total_trades": 41,
+  "gross_profit": 19009.970244312924,
   "gross_loss": 14848.773121696844,
-  "total_fees": 1915.327460264293,
+  "total_fees": 1972.8509724188955,
   "equity_history": [
     100000,
     99900.02
