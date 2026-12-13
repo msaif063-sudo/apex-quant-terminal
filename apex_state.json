@@ -1,7 +1,7 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 102074.70524670604,
+  "capital": 101492.53027238222,
   "peak_equity": 100000,
   "positions": {
     "TRX-USD": {
@@ -21,46 +21,28 @@
       "open_time_str": "13 Dec 2026 04:14:33",
       "reason": "4H+1H+15m Strict Bull",
       "confidence": 88
-    },
-    "SOL-USD": {
-      "pair": "SOL-USD",
-      "sym": "SOL",
-      "label": "SOL/INR",
-      "side": "SHORT",
-      "margin": 18000.0,
-      "entry": 5308.803915037501,
-      "peak": 5292.5911545282,
-      "qty": 16.952971222966003,
-      "sl": 5335.760824798304,
-      "tp1": 5257.0301334204805,
-      "tp1_done": false,
-      "tp2_done": false,
-      "opened_ts": 1797163911.8423986,
-      "open_time_str": "13 Dec 2026 17:41:51",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
     }
   },
-  "daily_pnl": -475.2638390960731,
-  "last_day": "2026-12-13",
+  "daily_pnl": -582.1749743238163,
+  "last_day": "2026-12-14",
   "cooldown": {
     "ETH-USD": 1797163933.521001,
     "BTC-USD": 1796849657.4027503,
-    "SOL-USD": 1796715326.8773313,
+    "SOL-USD": 1797190815.5259035,
     "XRP-USD": 1797029408.8747883,
     "TRX-USD": 1796994625.556869
   },
   "wins": 35,
-  "total_trades": 51,
+  "total_trades": 52,
   "gross_profit": 21244.867271948744,
-  "gross_loss": 17887.24601049272,
-  "total_fees": 2491.121741305648,
+  "gross_loss": 18469.420984816537,
+  "total_fees": 2527.340123942323,
   "equity_history": [
     100000,
     99900.02
   ],
   "loss_streak": 1,
   "global_pause_until": 1797040201.4889002,
-  "prev_day_pnl": -1841.3771141999703,
-  "prev_day_date": "2026-12-12"
+  "prev_day_pnl": -475.2638390960731,
+  "prev_day_date": "2026-12-13"
 }
