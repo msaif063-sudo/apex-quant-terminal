@@ -91,3 +91,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 14 Dec 2026 23:13:44,BTC/INR,OPEN SHORT (88%),4312507.45,36.0,-36.0,14 Dec 2026 23:13:44,18000.0,4312507.45,Entry Executed (88% Chance),4H+1H+15m Strict Bear
 14 Dec 2026 23:13:44,TRX/INR,LOCK LONG,25.61,21.94,828.66,13 Dec 2026 04:14:33,10800.0,25.21,Trailing Profit Lock SL,4H+1H+15m Strict Bull
 15 Dec 2026 00:30:52,XRP/INR,OPEN SHORT (88%),70.72,36.0,-36.0,15 Dec 2026 00:30:52,18000.0,70.72,Entry Executed (88% Chance),4H+1H+15m Strict Bear
+15 Dec 2026 02:55:29,XRP/INR,TP1 SHORT,69.68,14.19,517.72,15 Dec 2026 00:30:52,7200.0,70.72,TP1 (+5% ROE Hit),4H+1H+15m Strict Bear
