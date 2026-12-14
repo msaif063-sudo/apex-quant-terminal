@@ -87,3 +87,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 14 Dec 2026 00:10:15,SOL/INR,SL SHORT,5341.01,36.22,-582.17,13 Dec 2026 17:41:51,18000.0,5308.8,Stop Loss Hit,4H+1H+15m Strict Bear
 14 Dec 2026 03:14:32,BNB/INR,OPEN SHORT (88%),41573.32,36.0,-36.0,14 Dec 2026 03:14:32,18000.0,41573.32,Entry Executed (88% Chance),4H+1H+15m Strict Bear
 14 Dec 2026 09:51:15,BNB/INR,TP1 SHORT,41150.05,14.25,352.28,14 Dec 2026 03:14:32,7200.0,41573.32,TP1 (+5% ROE Hit),4H+1H+15m Strict Bear
+14 Dec 2026 21:39:03,BNB/INR,LOCK SHORT,41321.17,21.47,306.05,14 Dec 2026 03:14:32,10800.0,41573.32,Trailing Profit Lock SL,4H+1H+15m Strict Bear
