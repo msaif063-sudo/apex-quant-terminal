@@ -1,27 +1,9 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 107826.1540674567,
+  "capital": 106737.41832778865,
   "peak_equity": 100000,
   "positions": {
-    "SOL-USD": {
-      "pair": "SOL-USD",
-      "sym": "SOL",
-      "label": "SOL/INR",
-      "side": "SHORT",
-      "margin": 18000.0,
-      "entry": 5066.254316169994,
-      "peak": 5066.254316169994,
-      "qty": 17.764603666410203,
-      "sl": 5100.43086389613,
-      "tp1": 5016.845984504421,
-      "tp1_done": false,
-      "tp2_done": false,
-      "opened_ts": 1797313711.6363094,
-      "open_time_str": "15 Dec 2026 11:18:31",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
-    },
     "ETH-USD": {
       "pair": "ETH-USD",
       "sym": "ETH",
@@ -39,27 +21,45 @@
       "open_time_str": "15 Dec 2026 12:54:08",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
+    },
+    "BNB-USD": {
+      "pair": "BNB-USD",
+      "sym": "BNB",
+      "label": "BNB/INR",
+      "side": "SHORT",
+      "margin": 18000.0,
+      "entry": 39055.87269657716,
+      "peak": 39055.87269657716,
+      "qty": 2.3043909605913777,
+      "sl": 39342.00387669099,
+      "tp1": 38674.98271529021,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1797327020.4493198,
+      "open_time_str": "15 Dec 2026 15:00:19",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
     }
   },
-  "daily_pnl": 4918.636080813003,
+  "daily_pnl": 3829.9003411449576,
   "last_day": "2026-12-15",
   "cooldown": {
     "ETH-USD": 1797163933.521001,
     "BTC-USD": 1796849657.4027503,
-    "SOL-USD": 1797190815.5259035,
+    "SOL-USD": 1797330620.4493198,
     "XRP-USD": 1797029408.8747883,
     "TRX-USD": 1796994625.556869
   },
   "wins": 44,
-  "total_trades": 61,
+  "total_trades": 62,
   "gross_profit": 27758.491067023213,
-  "gross_loss": 18469.420984816537,
-  "total_fees": 2834.9641027650123,
+  "gross_loss": 19522.156724484583,
+  "total_fees": 2907.370634448206,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 0,
+  "loss_streak": 1,
   "global_pause_until": 1797040201.4889002,
   "prev_day_pnl": 832.8127399376503,
   "prev_day_date": "2026-12-14"

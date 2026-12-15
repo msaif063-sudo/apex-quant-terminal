@@ -99,3 +99,5 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 15 Dec 2026 09:37:59,XRP/INR,TP3 SHORT,67.73,10.34,1131.27,15 Dec 2026 00:30:52,5400.0,70.72,TP3 (+18% Full Target),4H+1H+15m Strict Bear
 15 Dec 2026 11:18:31,SOL/INR,OPEN SHORT (88%),5066.25,36.0,-36.0,15 Dec 2026 11:18:31,18000.0,5066.25,Entry Executed (88% Chance),4H+1H+15m Strict Bear
 15 Dec 2026 12:54:08,ETH/INR,OPEN SHORT (88%),125865.74,36.0,-36.0,15 Dec 2026 12:54:08,18000.0,125865.74,Entry Executed (88% Chance),4H+1H+15m Strict Bear
+15 Dec 2026 15:00:19,SOL/INR,SL SHORT,5123.47,36.41,-1052.74,15 Dec 2026 11:18:31,18000.0,5066.25,Stop Loss Hit,4H+1H+15m Strict Bear
+15 Dec 2026 15:00:19,BNB/INR,OPEN SHORT (88%),39055.87,36.0,-36.0,15 Dec 2026 15:00:19,18000.0,39055.87,Entry Executed (88% Chance),4H+1H+15m Strict Bear
