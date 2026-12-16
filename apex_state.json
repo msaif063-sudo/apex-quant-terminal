@@ -1,27 +1,9 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 104079.59779069455,
+  "capital": 104481.82317509744,
   "peak_equity": 100000,
   "positions": {
-    "BTC-USD": {
-      "pair": "BTC-USD",
-      "sym": "BTC",
-      "label": "BTC/INR",
-      "side": "SHORT",
-      "margin": 5400.0,
-      "entry": 4025340.76354074,
-      "peak": 3923264.507703483,
-      "qty": 0.006707506664914118,
-      "sl": 3958098.768052429,
-      "tp1": 3986083.876874551,
-      "tp1_done": true,
-      "tp2_done": true,
-      "opened_ts": 1797418417.4890795,
-      "open_time_str": "16 Dec 2026 16:23:36",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
-    },
     "XRP-USD": {
       "pair": "XRP-USD",
       "sym": "XRP",
@@ -29,9 +11,9 @@
       "side": "SHORT",
       "margin": 10800.0,
       "entry": 67.5145892981419,
-      "peak": 66.205519648056,
+      "peak": 66.15027345593262,
       "qty": 799.8271271641455,
-      "sl": 66.70275184235379,
+      "sl": 66.6244840252075,
       "tp1": 66.85615744452161,
       "tp1_done": true,
       "tp2_done": false,
@@ -39,9 +21,27 @@
       "open_time_str": "16 Dec 2026 18:38:41",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
+    },
+    "BNB-USD": {
+      "pair": "BNB-USD",
+      "sym": "BNB",
+      "label": "BNB/INR",
+      "side": "SHORT",
+      "margin": 18000.0,
+      "entry": 38610.540555505664,
+      "peak": 38610.540555505664,
+      "qty": 2.3309696964904694,
+      "sl": 38863.575939687784,
+      "tp1": 38233.993648362695,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1797443313.588602,
+      "open_time_str": "16 Dec 2026 23:18:32",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
     }
   },
-  "daily_pnl": -52.774383421192056,
+  "daily_pnl": 349.45100098170394,
   "last_day": "2026-12-16",
   "cooldown": {
     "ETH-USD": 1797336520.6480598,
@@ -51,11 +51,11 @@
     "TRX-USD": 1796994625.556869,
     "BNB-USD": 1797336520.6480598
   },
-  "wins": 49,
-  "total_trades": 71,
-  "gross_profit": 29596.436781183907,
+  "wins": 50,
+  "total_trades": 72,
+  "gross_profit": 30034.662165586804,
   "gross_loss": 23801.92297573936,
-  "total_fees": 3380.1504056607355,
+  "total_fees": 3426.7708673223096,
   "equity_history": [
     100000,
     99900.02
