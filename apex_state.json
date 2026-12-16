@@ -1,7 +1,7 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 103068.47859662627,
+  "capital": 102379.75894623713,
   "peak_equity": 100000,
   "positions": {
     "TRX-USD": {
@@ -11,9 +11,9 @@
       "side": "LONG",
       "margin": 18000.0,
       "entry": 25.80429393066466,
-      "peak": 25.924106270105085,
+      "peak": 25.981778176781063,
       "qty": 3487.791614908248,
-      "sl": 25.714001475021245,
+      "sl": 25.89084195316233,
       "tp1": 26.055822914242746,
       "tp1_done": false,
       "tp2_done": false,
@@ -21,47 +21,29 @@
       "open_time_str": "16 Dec 2026 09:53:13",
       "reason": "4H+1H+15m Strict Bull",
       "confidence": 88
-    },
-    "XRP-USD": {
-      "pair": "XRP-USD",
-      "sym": "XRP",
-      "label": "XRP/INR",
-      "side": "SHORT",
-      "margin": 18000.0,
-      "entry": 67.96533842777154,
-      "peak": 67.93458361476041,
-      "qty": 1324.2043971523108,
-      "sl": 68.29729680783886,
-      "tp1": 67.30251067116161,
-      "tp1_done": false,
-      "tp2_done": false,
-      "opened_ts": 1797402066.2173157,
-      "open_time_str": "16 Dec 2026 11:51:05",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
     }
   },
-  "daily_pnl": -1063.8935774894799,
+  "daily_pnl": -1752.6132278786224,
   "last_day": "2026-12-16",
   "cooldown": {
     "ETH-USD": 1797336520.6480598,
     "BTC-USD": 1797398594.1234531,
     "SOL-USD": 1797330620.4493198,
-    "XRP-USD": 1797029408.8747883,
+    "XRP-USD": 1797412770.2278395,
     "TRX-USD": 1796994625.556869,
     "BNB-USD": 1797336520.6480598
   },
   "wins": 45,
-  "total_trades": 66,
+  "total_trades": 67,
   "gross_profit": 27824.597936726474,
-  "gross_loss": 23113.203325350216,
-  "total_fees": 3196.80415511544,
+  "gross_loss": 23801.92297573936,
+  "total_fees": 3233.0651385822093,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 1,
-  "global_pause_until": 1797340120.6480598,
+  "loss_streak": 2,
+  "global_pause_until": 1797416370.2278395,
   "prev_day_pnl": 1224.8541874720609,
   "prev_day_date": "2026-12-15"
 }
