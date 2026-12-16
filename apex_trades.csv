@@ -104,3 +104,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 15 Dec 2026 16:38:40,ETH/INR,SL SHORT,127651.46,36.51,-1313.39,15 Dec 2026 12:54:08,18000.0,125865.74,Stop Loss Hit,4H+1H+15m Strict Bear
 15 Dec 2026 16:38:40,BNB/INR,SL SHORT,39600.55,36.5,-1291.66,15 Dec 2026 15:00:19,18000.0,39055.87,Stop Loss Hit,4H+1H+15m Strict Bear
 16 Dec 2026 02:34:45,TRX/INR,OPEN LONG (88%),25.74,36.0,-36.0,16 Dec 2026 02:34:45,18000.0,25.74,Entry Executed (88% Chance),4H+1H+15m Strict Bull
+16 Dec 2026 07:56:21,BTC/INR,OPEN SHORT (88%),4104176.34,36.0,-36.0,16 Dec 2026 07:56:21,18000.0,4104176.34,Entry Executed (88% Chance),4H+1H+15m Strict Bear
