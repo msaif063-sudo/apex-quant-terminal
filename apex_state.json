@@ -1,7 +1,7 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 100323.40540881165,
+  "capital": 100656.4787169233,
   "peak_equity": 100000,
   "positions": {
     "XRP-USD": {
@@ -9,21 +9,39 @@
       "sym": "XRP",
       "label": "XRP/INR",
       "side": "SHORT",
-      "margin": 18000.0,
+      "margin": 10800.0,
       "entry": 70.60598384863387,
-      "peak": 70.0889515718336,
-      "qty": 1274.6794973205572,
-      "sl": 70.37998613308127,
+      "peak": 69.83672787985324,
+      "qty": 764.8076983923343,
+      "sl": 70.50713547124579,
       "tp1": 69.91740336098778,
-      "tp1_done": false,
+      "tp1_done": true,
       "tp2_done": false,
       "opened_ts": 1797565519.0180206,
       "open_time_str": "18 Dec 2026 09:15:18",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
+    },
+    "BTC-USD": {
+      "pair": "BTC-USD",
+      "sym": "BTC",
+      "label": "BTC/INR",
+      "side": "SHORT",
+      "margin": 18000.0,
+      "entry": 4115690.45724541,
+      "peak": 4115690.45724541,
+      "qty": 0.02186753375525624,
+      "sl": 4135288.339840675,
+      "tp1": 4075552.4407831514,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1797585143.894852,
+      "open_time_str": "18 Dec 2026 14:42:23",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
     }
   },
-  "daily_pnl": -1032.9252398230453,
+  "daily_pnl": -699.8519317113896,
   "last_day": "2026-12-18",
   "cooldown": {
     "ETH-USD": 1797336520.6480598,
@@ -33,11 +51,11 @@
     "TRX-USD": 1797552291.9500773,
     "BNB-USD": 1797550577.5090368
   },
-  "wins": 54,
-  "total_trades": 82,
-  "gross_profit": 31836.2659568355,
+  "wins": 55,
+  "total_trades": 83,
+  "gross_profit": 32205.339264947157,
   "gross_loss": 29509.944533273836,
-  "total_fees": 3953.0224512104824,
+  "total_fees": 4003.2691232184347,
   "equity_history": [
     100000,
     99900.02
