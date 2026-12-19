@@ -155,3 +155,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 19 Dec 2026 14:04:44,XRP/INR,TP3 LONG,73.85,10.55,918.93,19 Dec 2026 00:19:07,5087.08,71.24,TP3 (+18% Full Target),4H+1H+15m Strict Bull
 19 Dec 2026 14:40:20,BTC/INR,OPEN LONG (88%),4336215.9,35.66,-35.66,19 Dec 2026 14:40:20,17830.27,4336215.9,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 19 Dec 2026 14:40:20,BNB/INR,LOCK LONG,41923.75,21.3,418.7,19 Dec 2026 08:31:56,10560.51,41577.29,Trailing Profit Lock SL,4H+1H+15m Strict Bull
+19 Dec 2026 15:12:06,ETH/INR,OPEN LONG (88%),144693.8,35.8,-35.8,19 Dec 2026 15:12:06,17899.22,144693.8,Entry Executed (88% Chance),4H+1H+15m Strict Bull
