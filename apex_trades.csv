@@ -197,3 +197,5 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 23 Dec 2026 17:08:56,XRP/INR,SL LONG,71.03,32.6,-578.66,23 Dec 2026 14:58:42,16410.44,71.5,Stop Loss Hit,4H+1H+15m Strict Bull
 23 Dec 2026 21:24:13,XRP/INR,OPEN SHORT (88%),70.78,32.67,-32.67,23 Dec 2026 21:24:13,16332.93,70.78,Entry Executed (88% Chance),4H+1H+15m Strict Bear
 24 Dec 2026 00:12:52,XRP/INR,SL SHORT,71.57,33.03,-941.71,23 Dec 2026 21:24:13,16332.93,70.78,Stop Loss Hit,4H+1H+15m Strict Bear
+24 Dec 2026 02:50:22,XRP/INR,OPEN LONG (88%),71.44,32.32,-32.32,24 Dec 2026 02:50:22,16157.54,71.44,Entry Executed (88% Chance),4H+1H+15m Strict Bull
+24 Dec 2026 02:50:22,BNB/INR,OPEN LONG (88%),42054.56,32.3,-32.3,24 Dec 2026 02:50:22,16151.73,42054.56,Entry Executed (88% Chance),4H+1H+15m Strict Bull
