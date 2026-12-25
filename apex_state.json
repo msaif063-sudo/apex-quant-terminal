@@ -1,10 +1,29 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 91697.42494662906,
+  "capital": 91664.41387364827,
   "peak_equity": 100000,
-  "positions": {},
-  "daily_pnl": 0.0,
+  "positions": {
+    "TRX-USD": {
+      "pair": "TRX-USD",
+      "sym": "TRX",
+      "label": "TRX/INR",
+      "side": "LONG",
+      "margin": 16505.53649039323,
+      "entry": 26.62203767432175,
+      "peak": 26.62203767432175,
+      "qty": 3099.9761724313134,
+      "sl": 26.528883830922474,
+      "tp1": 26.881537666648303,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798232268.142664,
+      "open_time_str": "26 Dec 2026 02:27:47",
+      "reason": "4H+1H+15m Strict Bull",
+      "confidence": 88
+    }
+  },
+  "daily_pnl": -33.011072980786466,
   "last_day": "2026-12-26",
   "cooldown": {
     "ETH-USD": 1798208181.2581036,
@@ -18,7 +37,7 @@
   "total_trades": 133,
   "gross_profit": 44502.47966487877,
   "gross_loss": 49646.01028706303,
-  "total_fees": 6305.141889158849,
+  "total_fees": 6338.152962139636,
   "equity_history": [
     100000,
     99900.02
