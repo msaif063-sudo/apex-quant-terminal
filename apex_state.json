@@ -4,8 +4,8 @@
   "capital": 91697.42494662906,
   "peak_equity": 100000,
   "positions": {},
-  "daily_pnl": -531.9970469529821,
-  "last_day": "2026-12-25",
+  "daily_pnl": 0.0,
+  "last_day": "2026-12-26",
   "cooldown": {
     "ETH-USD": 1798208181.2581036,
     "BTC-USD": 1797776850.055711,
@@ -25,6 +25,6 @@
   ],
   "loss_streak": 0,
   "global_pause_until": 1798160537.3208318,
-  "prev_day_pnl": 1523.5837984342056,
-  "prev_day_date": "2026-12-24"
+  "prev_day_pnl": -531.9970469529821,
+  "prev_day_date": "2026-12-25"
 }
