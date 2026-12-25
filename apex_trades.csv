@@ -213,3 +213,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 25 Dec 2026 00:55:38,TRX/INR,OPEN LONG (88%),26.63,33.15,-33.15,25 Dec 2026 00:55:38,16575.19,26.63,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 25 Dec 2026 04:32:16,TRX/INR,SL LONG,26.53,33.02,-360.64,25 Dec 2026 00:55:38,16575.19,26.63,Stop Loss Hit,4H+1H+15m Strict Bull
 25 Dec 2026 09:02:09,SOL/INR,OPEN LONG (88%),5688.74,33.01,-33.01,25 Dec 2026 09:02:09,16504.31,5688.74,Entry Executed (88% Chance),4H+1H+15m Strict Bull
+25 Dec 2026 11:43:46,BTC/INR,OPEN LONG (88%),4621225.89,33.0,-33.0,25 Dec 2026 11:43:46,16498.37,4621225.89,Entry Executed (88% Chance),4H+1H+15m Strict Bull
