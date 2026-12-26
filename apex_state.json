@@ -1,7 +1,7 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 91560.10526241895,
+  "capital": 91065.14186811868,
   "peak_equity": 100000,
   "positions": {
     "BTC-USD": {
@@ -22,45 +22,45 @@
       "reason": "4H+1H+15m Strict Bull",
       "confidence": 88
     },
-    "XRP-USD": {
-      "pair": "XRP-USD",
-      "sym": "XRP",
-      "label": "XRP/INR",
+    "BNB-USD": {
+      "pair": "BNB-USD",
+      "sym": "BNB",
+      "label": "BNB/INR",
       "side": "LONG",
-      "margin": 16486.754178739757,
-      "entry": 74.97607522270319,
-      "peak": 74.97607522270319,
-      "qty": 1099.4676721720073,
-      "sl": 74.71372454709262,
-      "tp1": 75.7069092476183,
+      "margin": 16397.628682587092,
+      "entry": 43299.47558615234,
+      "peak": 43299.47558615234,
+      "qty": 1.893513542671085,
+      "sl": 43147.96529917255,
+      "tp1": 43721.5399570246,
       "tp1_done": false,
       "tp2_done": false,
-      "opened_ts": 1798318541.5381813,
-      "open_time_str": "27 Dec 2026 02:25:41",
+      "opened_ts": 1798320084.1587188,
+      "open_time_str": "27 Dec 2026 02:51:23",
       "reason": "4H+1H+15m Strict Bull",
       "confidence": 88
     }
   },
-  "daily_pnl": 94.67111170274197,
+  "daily_pnl": -400.2922825975296,
   "last_day": "2026-12-27",
   "cooldown": {
     "ETH-USD": 1798208181.2581036,
     "BTC-USD": 1797776850.055711,
     "SOL-USD": 1797807763.4459236,
-    "XRP-USD": 1798054973.560701,
+    "XRP-USD": 1798323684.1587188,
     "TRX-USD": 1798258531.7810178,
     "BNB-USD": 1798141180.9344885
   },
   "wins": 86,
-  "total_trades": 135,
+  "total_trades": 136,
   "gross_profit": 44630.12428493899,
-  "gross_loss": 49779.09931856846,
-  "total_fees": 6503.003728709853,
+  "gross_loss": 50241.267455503556,
+  "total_fees": 6568.600747882456,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 0,
+  "loss_streak": 1,
   "global_pause_until": 1798160537.3208318,
   "prev_day_pnl": -231.99079591285792,
   "prev_day_date": "2026-12-26"
