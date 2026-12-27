@@ -1,7 +1,7 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 90686.35168103824,
+  "capital": 90653.70459443307,
   "peak_equity": 100000,
   "positions": {
     "BNB-USD": {
@@ -21,9 +21,27 @@
       "open_time_str": "27 Dec 2026 02:51:23",
       "reason": "4H+1H+15m Strict Bull",
       "confidence": 88
+    },
+    "ETH-USD": {
+      "pair": "ETH-USD",
+      "sym": "ETH",
+      "label": "ETH/INR",
+      "side": "LONG",
+      "margin": 16323.543302586882,
+      "entry": 146401.34166827204,
+      "peak": 146401.34166827204,
+      "qty": 0.5574929545240809,
+      "sl": 145864.2080815472,
+      "tp1": 147828.39798545837,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798333245.9188073,
+      "open_time_str": "27 Dec 2026 06:30:45",
+      "reason": "4H+1H+15m Strict Bull",
+      "confidence": 88
     }
   },
-  "daily_pnl": -779.0824696779646,
+  "daily_pnl": -811.7295562831383,
   "last_day": "2026-12-27",
   "cooldown": {
     "ETH-USD": 1798208181.2581036,
@@ -37,7 +55,7 @@
   "total_trades": 137,
   "gross_profit": 44630.12428493899,
   "gross_loss": 50620.05764258399,
-  "total_fees": 6601.401766698622,
+  "total_fees": 6634.048853303796,
   "equity_history": [
     100000,
     99900.02
