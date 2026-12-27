@@ -230,3 +230,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 27 Dec 2026 02:51:23,BNB/INR,OPEN LONG (88%),43299.48,32.8,-32.8,27 Dec 2026 02:51:23,16397.63,43299.48,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 27 Dec 2026 03:23:47,BTC/INR,SL LONG,4570847.49,32.8,-378.79,26 Dec 2026 20:52:43,16469.71,4590133.03,Stop Loss Hit,4H+1H+15m Strict Bull
 27 Dec 2026 06:30:45,ETH/INR,OPEN LONG (88%),146401.34,32.65,-32.65,27 Dec 2026 06:30:45,16323.54,146401.34,Entry Executed (88% Chance),4H+1H+15m Strict Bull
+27 Dec 2026 10:25:13,BNB/INR,TIME LONG,43379.1,32.86,117.91,27 Dec 2026 02:51:23,16397.63,43299.48,Time Exit (6H Stale),4H+1H+15m Strict Bull
