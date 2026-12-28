@@ -249,3 +249,5 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 28 Dec 2026 08:37:07,SOL/INR,OPEN SHORT (88%),5483.36,32.39,-32.39,28 Dec 2026 08:37:07,16193.34,5483.36,Entry Executed (88% Chance),4H+1H+15m Strict Bear
 28 Dec 2026 09:28:31,SOL/INR,SL SHORT,5527.2,32.65,-680.07,28 Dec 2026 08:37:07,16193.34,5483.36,Stop Loss Hit,4H+1H+15m Strict Bear
 28 Dec 2026 09:28:31,XRP/INR,LOCK SHORT,72.83,32.28,262.29,28 Dec 2026 06:51:51,16199.17,73.1,Trailing Profit Lock SL,4H+1H+15m Strict Bear
+28 Dec 2026 12:16:10,SOL/INR,OPEN SHORT (88%),5504.65,32.22,-32.22,28 Dec 2026 12:16:10,16112.31,5504.65,Entry Executed (88% Chance),4H+1H+15m Strict Bear
+28 Dec 2026 12:16:10,XRP/INR,OPEN SHORT (88%),72.51,32.21,-32.21,28 Dec 2026 12:16:10,16106.51,72.51,Entry Executed (88% Chance),4H+1H+15m Strict Bear
