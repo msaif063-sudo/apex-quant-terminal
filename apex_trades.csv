@@ -277,3 +277,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 30 Dec 2026 02:31:58,SOL/INR,LOCK SHORT,5524.64,18.98,345.71,29 Dec 2026 18:01:27,9561.78,5567.11,Trailing Profit Lock SL,4H+1H+15m Strict Bear
 30 Dec 2026 02:31:58,TRX/INR,OPEN LONG (88%),26.83,32.3,-32.3,30 Dec 2026 02:31:58,16151.03,26.83,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 30 Dec 2026 03:44:43,ETH/INR,SL SHORT,144163.83,32.34,-408.5,30 Dec 2026 02:31:58,16094.6,143493.09,Stop Loss Hit,4H+1H+15m Strict Bear
+30 Dec 2026 05:21:29,BNB/INR,OPEN SHORT (88%),42736.33,32.14,-32.14,30 Dec 2026 05:21:29,16071.69,42736.33,Entry Executed (88% Chance),4H+1H+15m Strict Bear
