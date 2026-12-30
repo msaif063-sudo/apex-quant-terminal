@@ -295,3 +295,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 31 Dec 2026 03:07:14,XRP/INR,SL SHORT,70.16,32.45,-408.71,30 Dec 2026 22:58:56,16150.84,69.84,Stop Loss Hit,4H+1H+15m Strict Bear
 31 Dec 2026 03:47:41,TRX/INR,TIME LONG,26.9,32.4,188.87,30 Dec 2026 21:38:49,16153.32,26.82,Time Exit (6H Stale),4H+1H+15m Strict Bull
 31 Dec 2026 04:24:55,TRX/INR,OPEN LONG (88%),26.84,32.21,-32.21,31 Dec 2026 04:24:55,16105.46,26.84,Entry Executed (88% Chance),4H+1H+15m Strict Bull
+31 Dec 2026 04:54:08,ETH/INR,OPEN LONG (88%),148228.09,32.2,-32.2,31 Dec 2026 04:54:08,16099.66,148228.09,Entry Executed (88% Chance),4H+1H+15m Strict Bull
