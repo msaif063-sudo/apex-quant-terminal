@@ -41,8 +41,8 @@
       "confidence": 88
     }
   },
-  "daily_pnl": 1033.6097986648651,
-  "last_day": "2026-12-30",
+  "daily_pnl": 0.0,
+  "last_day": "2026-12-31",
   "cooldown": {
     "ETH-USD": 1798650529.7404368,
     "BTC-USD": 1798500889.793323,
@@ -62,6 +62,6 @@
   ],
   "loss_streak": 0,
   "global_pause_until": 1798616292.079458,
-  "prev_day_pnl": -1413.6428608953436,
-  "prev_day_date": "2026-12-29"
+  "prev_day_pnl": 1033.6097986648651,
+  "prev_day_date": "2026-12-30"
 }
