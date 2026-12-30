@@ -1,39 +1,21 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 88865.7147889439,
+  "capital": 88762.51348039918,
   "peak_equity": 100000,
   "positions": {
-    "BNB-USD": {
-      "pair": "BNB-USD",
-      "sym": "BNB",
-      "label": "BNB/INR",
-      "side": "SHORT",
-      "margin": 16071.686904270548,
-      "entry": 42736.33210813339,
-      "peak": 42586.78946606442,
-      "qty": 1.8803306357229304,
-      "sl": 42885.94667415336,
-      "tp1": 42319.54867422061,
-      "tp1_done": false,
-      "tp2_done": false,
-      "opened_ts": 1798588290.167216,
-      "open_time_str": "30 Dec 2026 05:21:29",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
-    },
     "ETH-USD": {
       "pair": "ETH-USD",
       "sym": "ETH",
       "label": "ETH/INR",
       "side": "LONG",
-      "margin": 16001.589234134188,
+      "margin": 9600.953540480512,
       "entry": 144686.06363244867,
-      "peak": 144686.06363244867,
-      "qty": 0.5529761758804779,
-      "sl": 143983.09242132277,
+      "peak": 146719.40093280654,
+      "qty": 0.3317857055282867,
+      "sl": 144888.6241215341,
       "tp1": 146096.40016873096,
-      "tp1_done": false,
+      "tp1_done": true,
       "tp2_done": false,
       "opened_ts": 1798600231.2157354,
       "open_time_str": "30 Dec 2026 08:40:30",
@@ -41,7 +23,7 @@
       "confidence": 88
     }
   },
-  "daily_pnl": 204.71884714210793,
+  "daily_pnl": 101.51753859738801,
   "last_day": "2026-12-30",
   "cooldown": {
     "ETH-USD": 1798586084.1565363,
@@ -49,19 +31,19 @@
     "SOL-USD": 1798468234.7853737,
     "XRP-USD": 1798323684.1587188,
     "TRX-USD": 1798593685.2078958,
-    "BNB-USD": 1798546043.8001287
+    "BNB-USD": 1798612692.079458
   },
-  "wins": 100,
-  "total_trades": 164,
-  "gross_profit": 48966.999934568244,
-  "gross_loss": 56000.48588158837,
-  "total_fees": 8123.127398259989,
+  "wins": 101,
+  "total_trades": 166,
+  "gross_profit": 49395.66360706601,
+  "gross_loss": 56532.35086263086,
+  "total_fees": 8168.448508815453,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 2,
-  "global_pause_until": 1798597285.2078958,
+  "loss_streak": 3,
+  "global_pause_until": 1798616292.079458,
   "prev_day_pnl": -1413.6428608953436,
   "prev_day_date": "2026-12-29"
 }
