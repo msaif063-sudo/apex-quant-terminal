@@ -1,10 +1,29 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 93229.54588230423,
+  "capital": 93195.9832457866,
   "peak_equity": 100000,
-  "positions": {},
-  "daily_pnl": -882.5648536289757,
+  "positions": {
+    "XRP-USD": {
+      "pair": "XRP-USD",
+      "sym": "XRP",
+      "label": "XRP/INR",
+      "side": "SHORT",
+      "margin": 16781.31825881476,
+      "entry": 69.08219684201816,
+      "peak": 69.08219684201816,
+      "qty": 1214.5906634376013,
+      "sl": 69.35732140573103,
+      "tp1": 68.40847699284619,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798760739.7688522,
+      "open_time_str": "01 Jan 2027 05:15:39",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
+    }
+  },
+  "daily_pnl": -916.1274901466052,
   "last_day": "2027-01-01",
   "cooldown": {
     "ETH-USD": 1798709775.0031269,
@@ -18,7 +37,7 @@
   "total_trades": 188,
   "gross_profit": 57016.30561769239,
   "gross_loss": 59259.217867108615,
-  "total_fees": 9043.153814932486,
+  "total_fees": 9076.716451450116,
   "equity_history": [
     100000,
     99900.02
