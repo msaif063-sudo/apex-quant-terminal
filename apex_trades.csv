@@ -323,3 +323,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 01 Jan 2027 08:40:59,XRP/INR,SL SHORT,69.44,33.73,-462.25,01 Jan 2027 05:15:39,16781.32,69.08,Stop Loss Hit,4H+1H+15m Strict Bear
 01 Jan 2027 12:07:36,SOL/INR,OPEN LONG (88%),5628.08,33.15,-33.15,01 Jan 2027 12:07:36,16576.21,5628.08,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 01 Jan 2027 15:47:14,BTC/INR,OPEN LONG (88%),4629379.93,33.14,-33.14,01 Jan 2027 15:47:14,16570.24,4629379.93,Entry Executed (88% Chance),4H+1H+15m Strict Bull
+01 Jan 2027 16:29:26,SOL/INR,TP1 LONG,5696.08,13.42,387.08,01 Jan 2027 12:07:36,6630.48,5628.08,TP1 (+5% ROE Hit),4H+1H+15m Strict Bull
