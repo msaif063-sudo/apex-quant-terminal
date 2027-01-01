@@ -1,7 +1,7 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 93195.9832457866,
+  "capital": 93162.43269181812,
   "peak_equity": 100000,
   "positions": {
     "XRP-USD": {
@@ -21,9 +21,27 @@
       "open_time_str": "01 Jan 2027 05:15:39",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
+    },
+    "SOL-USD": {
+      "pair": "SOL-USD",
+      "sym": "SOL",
+      "label": "SOL/INR",
+      "side": "SHORT",
+      "margin": 16775.276984241587,
+      "entry": 5582.522558274455,
+      "peak": 5582.522558274455,
+      "qty": 15.024817910835981,
+      "sl": 5608.912187330853,
+      "tp1": 5528.079352529843,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798770150.2457674,
+      "open_time_str": "01 Jan 2027 07:52:29",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
     }
   },
-  "daily_pnl": -916.1274901466052,
+  "daily_pnl": -949.6780441150884,
   "last_day": "2027-01-01",
   "cooldown": {
     "ETH-USD": 1798709775.0031269,
@@ -37,7 +55,7 @@
   "total_trades": 188,
   "gross_profit": 57016.30561769239,
   "gross_loss": 59259.217867108615,
-  "total_fees": 9076.716451450116,
+  "total_fees": 9110.2670054186,
   "equity_history": [
     100000,
     99900.02
