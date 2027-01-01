@@ -1,10 +1,47 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 91419.80542839026,
+  "capital": 91353.9950164886,
   "peak_equity": 100000,
-  "positions": {},
-  "daily_pnl": -2692.30530754296,
+  "positions": {
+    "ETH-USD": {
+      "pair": "ETH-USD",
+      "sym": "ETH",
+      "label": "ETH/INR",
+      "side": "LONG",
+      "margin": 16455.564977110247,
+      "entry": 151575.46906772858,
+      "peak": 151575.46906772858,
+      "qty": 0.5428175508319686,
+      "sl": 150721.68604358126,
+      "tp1": 153052.9605182763,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798823253.6294937,
+      "open_time_str": "01 Jan 2027 22:37:33",
+      "reason": "4H+1H+15m Strict Bull",
+      "confidence": 88
+    },
+    "SOL-USD": {
+      "pair": "SOL-USD",
+      "sym": "SOL",
+      "label": "SOL/INR",
+      "side": "LONG",
+      "margin": 16449.640973718484,
+      "entry": 5699.859663076475,
+      "peak": 5699.859663076475,
+      "qty": 14.42986489674367,
+      "sl": 5662.531237940214,
+      "tp1": 5755.419404856026,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798823253.6294937,
+      "open_time_str": "01 Jan 2027 22:37:33",
+      "reason": "4H+1H+15m Strict Bull",
+      "confidence": 88
+    }
+  },
+  "daily_pnl": -2758.1157194446173,
   "last_day": "2027-01-01",
   "cooldown": {
     "ETH-USD": 1798709775.0031269,
@@ -18,7 +55,7 @@
   "total_trades": 193,
   "gross_profit": 57504.879608144875,
   "gross_loss": 61424.126232135946,
-  "total_fees": 9310.152784698103,
+  "total_fees": 9375.96319659976,
   "equity_history": [
     100000,
     99900.02
