@@ -329,3 +329,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 01 Jan 2027 22:37:33,ETH/INR,OPEN LONG (88%),151575.47,32.91,-32.91,01 Jan 2027 22:37:33,16455.56,151575.47,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 01 Jan 2027 22:37:33,SOL/INR,OPEN LONG (88%),5699.86,32.9,-32.9,01 Jan 2027 22:37:33,16449.64,5699.86,Entry Executed (88% Chance),4H+1H+15m Strict Bull
 02 Jan 2027 01:00:56,ETH/INR,SL LONG,150650.43,32.71,-534.84,01 Jan 2027 22:37:33,16455.56,151575.47,Stop Loss Hit,4H+1H+15m Strict Bull
+02 Jan 2027 02:13:33,SOL/INR,SL LONG,5651.18,32.62,-735.06,01 Jan 2027 22:37:33,16449.64,5699.86,Stop Loss Hit,4H+1H+15m Strict Bull
