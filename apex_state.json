@@ -1,27 +1,9 @@
 {
   "version": "v21_0_clean_pro",
   "currency": "INR",
-  "capital": 90330.74216908189,
+  "capital": 90299.22937935712,
   "peak_equity": 100000,
   "positions": {
-    "BTC-USD": {
-      "pair": "BTC-USD",
-      "sym": "BTC",
-      "label": "BTC/INR",
-      "side": "SHORT",
-      "margin": 16215.136726166638,
-      "entry": 4413124.314833575,
-      "peak": 4377567.467853814,
-      "qty": 0.018371493265738805,
-      "sl": 4394369.032285574,
-      "tp1": 4370085.59308351,
-      "tp1_done": false,
-      "tp2_done": false,
-      "opened_ts": 1798855960.617952,
-      "open_time_str": "02 Jan 2027 07:42:40",
-      "reason": "4H+1H+15m Strict Bear",
-      "confidence": 88
-    },
     "ETH-USD": {
       "pair": "ETH-USD",
       "sym": "ETH",
@@ -39,9 +21,27 @@
       "open_time_str": "02 Jan 2027 07:42:40",
       "reason": "4H+1H+15m Strict Bear",
       "confidence": 88
+    },
+    "TRX-USD": {
+      "pair": "TRX-USD",
+      "sym": "TRX",
+      "label": "TRX/INR",
+      "side": "SHORT",
+      "margin": 16259.714785607099,
+      "entry": 26.431873193394072,
+      "peak": 26.431873193394072,
+      "qty": 3075.7779947413587,
+      "sl": 26.524407883243413,
+      "tp1": 26.17409798595662,
+      "tp1_done": false,
+      "tp2_done": false,
+      "opened_ts": 1798885591.1231637,
+      "open_time_str": "02 Jan 2027 15:56:30",
+      "reason": "4H+1H+15m Strict Bear",
+      "confidence": 88
     }
   },
-  "daily_pnl": -1023.2528474066885,
+  "daily_pnl": -1054.7656371314554,
   "last_day": "2027-01-02",
   "cooldown": {
     "ETH-USD": 1798835457.2480063,
@@ -51,16 +51,16 @@
     "TRX-USD": 1798699083.4730673,
     "BNB-USD": 1798756201.789115
   },
-  "wins": 119,
-  "total_trades": 196,
-  "gross_profit": 57816.377726085,
+  "wins": 120,
+  "total_trades": 197,
+  "gross_profit": 57817.384365931444,
   "gross_loss": 62694.02832547653,
-  "total_fees": 9518.978356195646,
+  "total_fees": 9583.91468980164,
   "equity_history": [
     100000,
     99900.02
   ],
-  "loss_streak": 2,
+  "loss_streak": 0,
   "global_pause_until": 1798843413.7178957,
   "prev_day_pnl": -2758.1157194446173,
   "prev_day_date": "2027-01-01"
