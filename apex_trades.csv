@@ -337,3 +337,4 @@ time,pair,side,price,fees,pnl,open_time,margin,entry_px,trigger,reason
 02 Jan 2027 15:56:30,TRX/INR,OPEN SHORT (88%),26.43,32.52,-32.52,02 Jan 2027 15:56:30,16259.71,26.43,Entry Executed (88% Chance),4H+1H+15m Strict Bear
 02 Jan 2027 16:54:23,ETH/INR,LOCK SHORT,143086.98,19.24,512.56,02 Jan 2027 07:42:40,9725.58,144669.08,Trailing Profit Lock SL,4H+1H+15m Strict Bear
 02 Jan 2027 19:24:10,TRX/INR,SL SHORT,26.54,32.65,-356.34,02 Jan 2027 15:56:30,16259.71,26.43,Stop Loss Hit,4H+1H+15m Strict Bear
+02 Jan 2027 19:53:44,ETH/INR,OPEN SHORT (88%),141092.44,32.56,-32.56,02 Jan 2027 19:53:44,16281.98,141092.44,Entry Executed (88% Chance),4H+1H+15m Strict Bear
